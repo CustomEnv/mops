@@ -9,7 +9,13 @@ from selenium.common.exceptions import NoAlertPresentException, WebDriverExcepti
 
 from mops.abstraction.driver_wrapper_abc import DriverWrapperABC
 from mops.exceptions import DriverWrapperException, TimeoutException
-from mops.js_scripts import get_inner_height_js, get_inner_width_js, set_cookies_as_batch_js
+from mops.js_scripts import (
+    get_inner_height_js,
+    get_inner_width_js,
+    get_screen_height_js,
+    get_screen_width_js,
+    set_cookies_as_batch_js,
+)
 from mops.mixins.objects.size import Size
 from mops.selenium.sel_utils import ActionChains
 from mops.shared_utils import _scaled_screenshot
@@ -71,8 +77,19 @@ class CoreDriver(Logging, DriverWrapperABC):
         :return: The size of the inner window as a :class:`.Size` object.
         """
         return Size(
-            height=self.execute_script(get_inner_height_js),
             width=self.execute_script(get_inner_width_js),
+            height=self.execute_script(get_inner_height_js),
+        )
+
+    def get_screen_size(self) -> Size:
+        """
+        Retrieve the whole screen size of the current browser context.
+
+        :return: The size of the whole screen as a :class:`.Size` object.
+        """
+        return Size(
+            width=self.execute_script(get_screen_width_js),
+            height=self.execute_script(get_screen_height_js),
         )
 
     def get_window_size(self) -> Size:
@@ -139,7 +156,9 @@ class CoreDriver(Logging, DriverWrapperABC):
         :return: :class:`PIL.Image.Image`
         """
         screenshot_base = screenshot_base or self.screenshot_base
-        return _scaled_screenshot(screenshot_base, self.get_inner_window_size().width)
+        screen_width = self.get_screen_size().width
+
+        return _scaled_screenshot(screenshot_base, screen_width)
 
     @property
     def screenshot_base(self) -> bytes:
