@@ -238,3 +238,24 @@ function reactTriggerChange(node) {
 };
 reactTriggerChange(arguments[0]);
 """
+
+freeze_animations_js = """
+const styleId = 'mops-visual-comparison-freeze';
+if (!document.getElementById(styleId)) {
+    const style = document.createElement('style');
+    style.id = styleId;
+    style.textContent = '*, *::before, *::after {'
+        + ' animation: none !important;'
+        + ' transition: none !important;'
+        + ' animation-play-state: paused !important;'
+        + ' caret-color: transparent !important; }';
+    (document.head || document.documentElement).appendChild(style);
+}
+return true;
+"""
+
+unfreeze_animations_js = """
+const style = document.getElementById('mops-visual-comparison-freeze');
+if (style) { style.remove(); }
+return true;
+"""
