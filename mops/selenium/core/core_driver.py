@@ -12,8 +12,6 @@ from mops.exceptions import DriverWrapperException, TimeoutException
 from mops.js_scripts import (
     get_inner_height_js,
     get_inner_width_js,
-    get_screen_height_js,
-    get_screen_width_js,
     set_cookies_as_batch_js,
 )
 from mops.mixins.objects.size import Size
@@ -81,17 +79,6 @@ class CoreDriver(Logging, DriverWrapperABC):
             height=self.execute_script(get_inner_height_js),
         )
 
-    def get_screen_size(self) -> Size:
-        """
-        Retrieve the whole screen size of the current browser context.
-
-        :return: The size of the whole screen as a :class:`.Size` object.
-        """
-        return Size(
-            width=self.execute_script(get_screen_width_js),
-            height=self.execute_script(get_screen_height_js),
-        )
-
     def get_window_size(self) -> Size:
         """
         Retrieve the outer window size of the current browser context.
@@ -156,7 +143,12 @@ class CoreDriver(Logging, DriverWrapperABC):
         :return: :class:`PIL.Image.Image`
         """
         screenshot_base = screenshot_base or self.screenshot_base
-        screen_width = self.get_screen_size().width
+
+        # ruff: noqa: SIM108
+        if self.is_mobile:
+            screen_width = self.get_screen_size().width
+        else:
+            screen_width = self.get_inner_window_size().width
 
         return _scaled_screenshot(screenshot_base, screen_width)
 

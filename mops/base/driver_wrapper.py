@@ -13,8 +13,9 @@ from selenium.webdriver.remote.webdriver import WebDriver as SeleniumDriver
 
 from mops.abstraction.driver_wrapper_abc import DriverWrapperABC
 from mops.exceptions import DriverWrapperException
-from mops.js_scripts import storage_get_items_js, storage_set_item_js
+from mops.js_scripts import get_screen_height_js, get_screen_width_js, storage_get_items_js, storage_set_item_js
 from mops.mixins.internal_mixin import InternalMixin
+from mops.mixins.objects.size import Size
 from mops.mixins.objects.visual_comaprison_mixin import hide_before_screenshot, reveal_after_screenshot
 from mops.playwright.play_driver import PlayDriver
 from mops.selenium.driver.mobile_driver import MobileDriver
@@ -473,6 +474,17 @@ class DriverWrapper(InternalMixin, Logging, DriverWrapperABC):
         """
         self.execute_script('sessionStorage.clear()')
         return self
+
+    def get_screen_size(self) -> Size:
+        """
+        Retrieve the whole screen size of the current browser context.
+
+        :return: The size of the whole screen as a :class:`.Size` object.
+        """
+        return Size(
+            width=self.execute_script(get_screen_width_js),
+            height=self.execute_script(get_screen_height_js),
+        )
 
     def __init_base_class__(self) -> None:
         """
