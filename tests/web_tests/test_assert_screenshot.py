@@ -179,7 +179,7 @@ def test_assert_screenshot_hide_driver_elements(colored_blocks_page, driver_wrap
     driver_wrapper.assert_screenshot(
         hide=[all_cards[1]] + colored_blocks_page.navbar.all_elements,
         name_suffix='middle hidden',
-        delay=0.5,
+        delay=2 if driver_wrapper.is_safari else 0.5,
     )
     driver_wrapper.refresh()
     safe_call(lambda: colored_blocks_page.navbar.wait_elements_count(2), UnexpectedElementsCountException)

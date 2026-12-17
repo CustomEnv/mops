@@ -378,6 +378,14 @@ class DriverWrapperABC(ABC):
         """
         raise NotImplementedError
 
+    def get_screen_size(self) -> Size:
+        """
+        Retrieve the whole screen size of the current browser context.
+
+        :return: The size of the whole screen as a :class:`.Size` object.
+        """
+        raise NotImplementedError
+
     def get_window_size(self) -> Size:
         """
         Retrieve the outer window size of the current browser context.
