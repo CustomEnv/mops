@@ -106,6 +106,15 @@ def redirect(request):
         dw.get('about:blank', silent=True)
 
 
+@pytest.fixture(autouse=True)
+def drop_state():
+    for dw in DriverWrapperSessions.all_sessions:
+        dw.mobile.drop_mobile_state()
+    yield
+    for dw in DriverWrapperSessions.all_sessions:
+        dw.mobile.drop_mobile_state()
+
+
 @pytest.fixture
 def second_driver_wrapper(driver_entities):
     driver = driver_func(driver_entities)

@@ -37,9 +37,6 @@ class MobileDriver(CoreDriver):
         self.__is_native_context = None
         self.__is_web_context = None
 
-        self._top_bar_height = None
-        self._bottom_bar_height = None
-
         self.original_tab = None
         self.page_box = None
 
@@ -171,35 +168,6 @@ class MobileDriver(CoreDriver):
 
         return self.__is_web_context
 
-    @property
-    def top_bar_height(self) -> int:
-        """
-        iOS only - Get the height of the top bar.
-
-        :return: :obj:`int` - The height of the top bar in pixels.
-        """
-        if self._top_bar_height is None:
-            with NativeContext(self):
-                self._top_bar_height = self.native_safari.top_bar.size.height
-
-        return self._top_bar_height
-
-    @property
-    def bottom_bar_height(self) -> int:
-        """
-        iOS only - Get the height of the bottom bar.
-
-        :return: :obj:`int` - The height of the bottom bar in pixels.
-        """
-        if self.is_tablet:
-            return 0
-
-        if self._bottom_bar_height is None:
-            with NativeContext(self):
-                self._bottom_bar_height = self.native_safari.get_bottom_bar_height()
-
-        return self._bottom_bar_height
-
     def get_all_contexts(self) -> list[str]:
         """
         Appium only: Get all contexts within the current session.
@@ -222,9 +190,8 @@ class MobileDriver(CoreDriver):
         image = CoreDriver.screenshot_image(self, screenshot_base)
 
         if self.is_ios and not screenshot_base:
-            if not self.page_box:
-                width, height = image.size
-                self.page_box = 0, self.top_bar_height, width, height - self.bottom_bar_height
+            if not self.page_box or self.mobile.is_foldable:
+                self.page_box = self.mobile.page_box(*image.size)
 
             image = image.crop(self.page_box)
 

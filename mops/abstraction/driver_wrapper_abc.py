@@ -49,6 +49,18 @@ class DriverWrapperABC(ABC):
     browser_name: str | None = None
 
     @cached_property
+    def mobile(self) -> Any:
+        """
+        Access to the mobile (Appium) API: device state, fold / unfold / rotate and native bars.
+
+        Existing mobile methods of the wrapper are available here too,
+        so ``driver_wrapper.mobile.switch_to_native()`` equals ``driver_wrapper.switch_to_native()``.
+
+        :return: :class:`.MobileAccess` - The mobile accessor of the current driver wrapper.
+        """
+        raise NotImplementedError
+
+    @cached_property
     def is_safari(self) -> bool:
         """
         Returns :obj:`True` if the current driver is Safari, otherwise :obj:`False`.
@@ -702,24 +714,6 @@ class DriverWrapperABC(ABC):
 
         :param kwargs: Additional arguments passed to the `Keyboard.hide_keyboard` method.
         :return: :obj:`.DriverWrapper` - The current instance of the driver wrapper.
-        """
-        raise NotImplementedError
-
-    @property
-    def top_bar_height(self) -> int:
-        """
-        iOS only - Get the height of the top bar.
-
-        :return: :obj:`int` - The height of the top bar in pixels.
-        """
-        raise NotImplementedError
-
-    @property
-    def bottom_bar_height(self) -> int:
-        """
-        iOS only - Get the height of the bottom bar.
-
-        :return: :obj:`int` - The height of the bottom bar in pixels.
         """
         raise NotImplementedError
 

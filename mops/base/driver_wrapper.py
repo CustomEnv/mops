@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import cached_property
 import json
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -18,6 +19,7 @@ from mops.mixins.internal_mixin import InternalMixin
 from mops.mixins.objects.size import Size
 from mops.mixins.objects.visual_comaprison_mixin import hide_before_screenshot, reveal_after_screenshot
 from mops.playwright.play_driver import PlayDriver
+from mops.selenium.driver.mobile_access import MobileAccess
 from mops.selenium.driver.mobile_driver import MobileDriver
 from mops.selenium.driver.web_driver import WebDriver
 from mops.utils.internal_utils import extract_named_objects, get_attributes_from_object
@@ -199,6 +201,18 @@ class DriverWrapper(InternalMixin, Logging, DriverWrapperABC):
             self.is_mobile_resolution = True
             self.is_desktop = False
             self.is_mobile = True
+
+    @cached_property
+    def mobile(self) -> MobileAccess:
+        """
+        Access to the mobile (Appium) API: device state, fold / unfold / rotate and native bars.
+
+        Existing mobile methods of the wrapper are available here too,
+        so ``driver_wrapper.mobile.switch_to_native()`` equals ``driver_wrapper.switch_to_native()``.
+
+        :return: :class:`.MobileAccess` - The mobile accessor of the current driver wrapper.
+        """
+        return MobileAccess(self)
 
     def quit(self, silent: bool = False, trace_path: str = 'trace.zip') -> None:
         """

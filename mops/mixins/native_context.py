@@ -5,12 +5,14 @@ from typing import TYPE_CHECKING
 from mops.mixins.capabilities import (
     CUSTOM_BOTTOM_BAR_LOCATOR_CAPABILITY,
     CUSTOM_DONE_BUTTON_LOCATOR_CAPABILITY,
+    CUSTOM_RIGHT_BAR_LOCATOR_CAPABILITY,
     CUSTOM_TOP_BAR_LOCATOR_CAPABILITY,
 )
 from mops.mixins.objects.locator import Locator
 
 if TYPE_CHECKING:
     from mops.base.driver_wrapper import DriverWrapper
+    from mops.base.element import Element
 
 
 class NativeContext:
@@ -46,6 +48,15 @@ class NativeSafari:
         '//*[contains(@name, "SafariWindow")]/XCUIElementTypeOther[1]/XCUIElementTypeOther/XCUIElementTypeOther'
     )
 
+    # iPhone Duo (foldable): the bars position depends on the device state,
+    # folded has a right and a bottom bar, unfolded has a top bar only
+    duo_folded_right_bar_locator = '//XCUIElementTypeOther[@name="CapsuleViewController"]/XCUIElementTypeOther[1]'
+
+    duo_folded_bottom_bar_locator = (
+        '//XCUIElementTypeOther[@name="CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false"]'
+    )
+    duo_unfolded_top_bar_locator = '//XCUIElementTypeOther[@name="Toolbar"]/XCUIElementTypeOther[1]'
+
     def __init__(self, driver_wrapper: DriverWrapper) -> None:
         """Initialize NativeSafari with elements for native iOS Safari controls."""
         from mops.base.element import Element  # noqa: PLC0415
@@ -76,21 +87,79 @@ class NativeSafari:
             driver_wrapper=driver_wrapper,
         )
 
-    def get_bottom_bar_height(self) -> int:
-        """
-        Get iOS/iPadOS bottom bar height
+        self.custom_duo_folded_right_bar_locator = self.driver_wrapper.caps.get(CUSTOM_RIGHT_BAR_LOCATOR_CAPABILITY, '')
+        self.duo_folded_right_bar = Element(
+            self.custom_duo_folded_right_bar_locator or self.duo_folded_right_bar_locator,
+            name='duo folded right bar',
+            driver_wrapper=driver_wrapper,
+        )
 
-        :return: int
+        self.custom_duo_folded_bottom_bar_locator = self.driver_wrapper.caps.get(
+            CUSTOM_BOTTOM_BAR_LOCATOR_CAPABILITY, ''
+        )
+        self.duo_folded_bottom_bar = Element(
+            self.custom_duo_folded_bottom_bar_locator or self.duo_folded_bottom_bar_locator,
+            name='duo folded bottom bar',
+            driver_wrapper=driver_wrapper,
+        )
+
+        self.custom_duo_unfolded_top_bar_locator = self.driver_wrapper.caps.get(CUSTOM_TOP_BAR_LOCATOR_CAPABILITY, '')
+        self.duo_unfolded_top_bar = Element(
+            self.custom_duo_unfolded_top_bar_locator or self.duo_unfolded_top_bar_locator,
+            name='duo unfolded top bar',
+            driver_wrapper=driver_wrapper,
+        )
+
+    def bars(self) -> list[Element]:
         """
+        Native bars of the current device / state, which must be excluded from the screenshot.
+
+        Foldable folded has a right and a bottom bar, foldable unfolded has a top bar,
+        iPad has a top bar only, iPhone has a top and a bottom bar.
+
+        :return: Native bar elements of the current device / state.
+        """
+        mobile = self.driver_wrapper.mobile
+
+        if mobile.is_foldable:
+            if mobile.is_folded:
+                return [self.duo_folded_right_bar, self.duo_folded_bottom_bar]
+            return [self.duo_unfolded_top_bar]
+
+        top_bar = self.get_top_bar()
+
         if self.driver_wrapper.is_tablet:
-            return 0  # iPad does not have bottom bar
+            return [top_bar]
 
-        if not self.custom_bottom_bar_locator:
-            ios_version = float(self.driver_wrapper.driver.caps.get('platformVersion', 18.2))
+        bottom_bar = self.get_bottom_bar()
 
-            if ios_version >= self._IOS_VERSION_26:
-                self.bottom_bar.locator = self.ios_26_bottom_bar_locator
-            elif ios_version >= self._IOS_VERSION_18_2:
-                self.bottom_bar.locator = self.ios_18_bottom_bar_locator
+        return [top_bar, bottom_bar]
 
-        return self.bottom_bar.size.height
+    def get_bottom_bar(self) -> Element:
+        """Pick the iOS version specific bottom bar locator when no custom one is set."""
+        if self.custom_bottom_bar_locator:
+            return self.bottom_bar
+
+        ios_version = float(self.driver_wrapper.caps.get('platformVersion', 18.2))
+
+        if ios_version >= self._IOS_VERSION_26:
+            self.bottom_bar.locator = self.ios_26_bottom_bar_locator
+        elif ios_version >= self._IOS_VERSION_18_2:
+            self.bottom_bar.locator = self.ios_18_bottom_bar_locator
+
+        return self.bottom_bar
+
+    def get_top_bar(self) -> Element | None:
+        """
+        Top bar of the current device / state.
+
+        The foldable device has a top bar only when it is unfolded.
+
+        :return: Top bar element, :obj:`None` when the current state has no top bar.
+        """
+        mobile = self.driver_wrapper.mobile
+
+        if mobile.is_foldable:
+            return None if mobile.is_folded else self.duo_unfolded_top_bar
+
+        return self.top_bar
