@@ -25,7 +25,6 @@ class MobileDriver(CoreDriver):
         :param driver_container: Driver that contains appium driver object
         """
         self.driver: AppiumDriver = driver_container.driver
-        self.caps = self.driver.capabilities
         self.browser_name = self.caps.get('browserName', None)
         self.is_web = bool(self.browser_name) or False
         self.is_app = self.caps.get('app', False)

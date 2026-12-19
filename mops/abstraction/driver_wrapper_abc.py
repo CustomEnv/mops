@@ -48,6 +48,15 @@ class DriverWrapperABC(ABC):
 
     browser_name: str | None = None
 
+    @property
+    def caps(self) -> dict[str, Any]:
+        """
+        Retrieve the capabilities of the current driver.
+
+        :return: :obj:`dict` - A dictionary with the driver capabilities.
+        """
+        raise NotImplementedError
+
     @cached_property
     def mobile(self) -> Any:
         """

@@ -41,6 +41,15 @@ class CoreDriver(Logging, DriverWrapperABC):
         """
         driver.implicitly_wait(0.001)  # reduce selenium wait
 
+    @property
+    def caps(self) -> dict[str, Any]:
+        """
+        Retrieve the capabilities of the current driver.
+
+        :return: :obj:`dict` - A dictionary with the driver capabilities.
+        """
+        return self.driver.caps
+
     @cached_property
     def is_safari(self) -> bool:
         """
