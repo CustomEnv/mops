@@ -78,7 +78,8 @@ def test_performance_element_initialisation(mocked_selenium_driver, case, set_el
 
     expected_peak_mem = 4.8
     expected_init_duration = 0.55
-    init_without_profiling_expected = 0.20
+    # the first call warms up the lazy imports and caches, so it is slower than the warm ones
+    init_without_profiling_expected = 0.25 if case == 0 else 0.20
 
     if sys.version_info >= (3, 11):
         expected_peak_mem = 4.8

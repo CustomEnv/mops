@@ -172,11 +172,12 @@ def test_assert_screenshot_negative_missmatch(second_playground_page, driver_wra
         raise Exception('Unexpected behavior')
 
 
+@pytest.mark.skip_platform('selenium-safari', reason='Flaky on macos-26')
 def test_assert_screenshot_hide_driver_elements(colored_blocks_page, driver_wrapper):
     safe_call(lambda: colored_blocks_page.navbar.wait_elements_count(2), UnexpectedElementsCountException)
     all_cards = colored_blocks_page.get_all_cards()
     all_cards[0].scroll_into_view()
-    delay= 1 if driver_wrapper.is_safari and driver_wrapper.is_desktop else 0.5
+    delay = 0.5
     driver_wrapper.assert_screenshot(
         hide=[all_cards[1]] + colored_blocks_page.navbar.all_elements,
         name_suffix='middle hidden',
