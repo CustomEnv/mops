@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 from appium.webdriver.applicationstate import ApplicationState
 
 from mops.exceptions import DriverWrapperException
-from mops.mixins.native_context import NativeContext, NativeSafari
+from mops.mixins.native_context import NativeContext
 from mops.selenium.core.core_driver import CoreDriver
 
 if TYPE_CHECKING:
@@ -38,8 +38,6 @@ class MobileDriver(CoreDriver):
 
         self.original_tab = None
         self.page_box = None
-
-        self.native_safari = NativeSafari(self)
 
         CoreDriver.__init__(self, driver=self.driver)
 
@@ -208,8 +206,10 @@ class MobileDriver(CoreDriver):
 
         elif self.is_ios and self.is_simulator:
             with NativeContext(self):
-                if self.native_safari.keyboard_done_button.is_displayed():
-                    self.native_safari.keyboard_done_button.click()
+                keyboard_done_button = self.mobile.native_safari.keyboard_done_button
+
+                if keyboard_done_button.is_displayed():
+                    keyboard_done_button.click()
 
         return self
 
@@ -259,11 +259,11 @@ def _set_static(obj: Any) -> None:
     obj.is_tablet = obj.caps.get('is_tablet', False)
     obj.is_mobile = not obj.is_tablet
 
-    obj.is_ios = obj.caps.get('platformName').lower() == 'ios'
+    obj.is_ios = obj.caps.get('platformName', '').lower() == 'ios'
     obj.is_ios_tablet = obj.is_ios and obj.is_tablet
     obj.is_ios_mobile = obj.is_ios and obj.is_mobile
 
-    obj.is_android = obj.caps.get('platformName').lower() == 'android'
+    obj.is_android = obj.caps.get('platformName', '').lower() == 'android'
     obj.is_android_tablet = obj.is_android and obj.is_tablet
     obj.is_android_mobile = obj.is_android and obj.is_mobile
 

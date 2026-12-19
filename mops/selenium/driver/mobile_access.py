@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal
 
 from mops.exceptions import DriverWrapperException
 from mops.mixins.capabilities import CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY
-from mops.mixins.native_context import NativeContext
+from mops.mixins.native_context import NativeContext, NativeSafari
 
 if TYPE_CHECKING:
     from mops.base.driver_wrapper import DriverWrapper
@@ -67,6 +68,15 @@ class MobileAccess:
         """:return: :obj:`bool` - :obj:`True` when the device is in the landscape orientation."""
         return self.state.orientation == 'landscape'
 
+    @cached_property
+    def native_safari(self) -> NativeSafari:
+        """
+        iOS only - The native Safari controls: bars, keys and other app elements.
+
+        :return: :class:`.NativeSafari` - The native Safari controls of the current driver wrapper.
+        """
+        return NativeSafari(self.driver_wrapper)
+
     @property
     def is_foldable(self) -> bool:
         """:return: :obj:`bool` - :obj:`True` when the session runs on a foldable device."""
@@ -82,7 +92,7 @@ class MobileAccess:
         rects = []
 
         with NativeContext(self.driver_wrapper):
-            for bar in self.driver_wrapper.native_safari.bars():
+            for bar in self.native_safari.bars():
                 rect = self._measure(bar)
                 if rect is not None:
                     rects.append(rect)
@@ -97,7 +107,7 @@ class MobileAccess:
         :return: :obj:`int` - The height of the top bar in pixels, ``0`` when the current state has no top bar.
         """
         with NativeContext(self.driver_wrapper):
-            top_bar = self.driver_wrapper.native_safari.get_top_bar()
+            top_bar = self.native_safari.get_top_bar()
             return top_bar.size.height if top_bar else 0
 
     def page_box(self, width: int, height: int) -> tuple[int, int, int, int]:
