@@ -16,6 +16,7 @@ from mops.abstraction.driver_wrapper_abc import DriverWrapperABC
 from mops.exceptions import DriverWrapperException
 from mops.js_scripts import get_screen_height_js, get_screen_width_js, storage_get_items_js, storage_set_item_js
 from mops.mixins.internal_mixin import InternalMixin
+from mops.mixins.native_context import NativeContext
 from mops.mixins.objects.size import Size
 from mops.mixins.objects.visual_comaprison_mixin import hide_before_screenshot, reveal_after_screenshot
 from mops.playwright.play_driver import PlayDriver
@@ -495,6 +496,12 @@ class DriverWrapper(InternalMixin, Logging, DriverWrapperABC):
 
         :return: The size of the whole screen as a :class:`.Size` object.
         """
+        if self.is_ios:
+            # The JS `screen` keeps the initial screen size and is not updated after the foldable device
+            # state change, while the native context reports the real display size
+            with NativeContext(self):
+                return self.get_window_size()
+
         return Size(
             width=self.execute_script(get_screen_width_js),
             height=self.execute_script(get_screen_height_js),

@@ -11,8 +11,8 @@ if TYPE_CHECKING:
     from mops.base.driver_wrapper import DriverWrapper
     from mops.base.element import Element
 
-#: Device name / model markers of the foldable devices.
-_FOLDABLE_MARKERS = ('duo', 'fold')
+LANDSCAPE: str = 'landscape'
+PORTRAIT: str = 'portrait'
 
 
 @dataclass(frozen=True)
@@ -25,7 +25,7 @@ class MobileState:
     """
 
     folded: bool = True
-    orientation: str = 'portrait'
+    orientation: str = PORTRAIT
 
 
 class MobileAccess:
@@ -40,11 +40,7 @@ class MobileAccess:
     :param driver_wrapper: The :class:`.DriverWrapper` instance to provide the access for.
     """
 
-    Orientation = Literal['portrait', 'landscape']
-
-    #: Hinge angle which puts the device into the folded / unfolded state.
     FOLD_ANGLE, UNFOLD_ANGLE = 0, 180
-    #: Display the folded / unfolded device is shown on (``currentDisplayId`` setting).
     FOLD_DISPLAY_ID, UNFOLD_DISPLAY_ID = 1, 3
 
     def __init__(self, driver_wrapper: DriverWrapper) -> None:
@@ -74,7 +70,7 @@ class MobileAccess:
     @property
     def is_foldable(self) -> bool:
         """:return: :obj:`bool` - :obj:`True` when the session runs on a foldable device."""
-        return self.driver_wrapper.driver.caps.get(CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY, False)
+        return self.driver_wrapper.caps.get(CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY, False)
 
     @property
     def bar_rects(self) -> list[tuple[int, int, int, int]]:
@@ -152,14 +148,14 @@ class MobileAccess:
         """
         return self._set_hinge_angle(angle, folded=False)
 
-    def rotate(self, orientation: Orientation = 'landscape') -> MobileAccess:
+    def rotate(self, orientation: Literal['landscape', 'portrait'] = PORTRAIT) -> MobileAccess:
         """
         Rotate the device.
 
         :param orientation: Target orientation: ``'portrait'`` or ``'landscape'``.
         :return: :obj:`.MobileAccess` - The current instance.
         """
-        if orientation not in ('portrait', 'landscape'):
+        if orientation not in (LANDSCAPE, PORTRAIT):
             msg = f'Unsupported orientation "{orientation}": use "portrait" or "landscape"'
             raise DriverWrapperException(msg)
 
@@ -174,7 +170,7 @@ class MobileAccess:
         """
         if self.is_foldable:
             self.fold()
-            self.rotate('portrait')
+            self.rotate(PORTRAIT)
 
     def _measure(self, bar: Element) -> tuple[int, int, int, int] | None:
         """Measure a native bar, :obj:`None` when the bar is absent in the current device state."""
