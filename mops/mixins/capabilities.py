@@ -1,4 +1,6 @@
 CUSTOM_TOP_BAR_LOCATOR_CAPABILITY = 'mops:customTopBarLocator'
 CUSTOM_BOTTOM_BAR_LOCATOR_CAPABILITY = 'mops:customBottomBarLocator'
 CUSTOM_DONE_BUTTON_LOCATOR_CAPABILITY = 'mops:customDoneButtonLocator'
+CUSTOM_RIGHT_BAR_LOCATOR_CAPABILITY = 'mops:customDuoFoldedRightBarLocator'
 CUSTOM_DEVICE_NAME_CAPABILITY = 'mops:customDeviceName'
+CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY = 'mops:isDeviceFoldable'

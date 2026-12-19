@@ -31,7 +31,7 @@ class MobileElement(CoreElement, ABC):
         x, y = calculate_coordinate_to_click(self, x, y)
 
         if self.driver_wrapper.is_ios:
-            y += self.driver_wrapper.top_bar_height
+            y += self.driver_wrapper.mobile.top_bar_height
 
         self.log(f'Tap outside from "{self.name}" with coordinates (x: {x}, y: {y})')
 
@@ -52,7 +52,7 @@ class MobileElement(CoreElement, ABC):
         x, y = calculate_coordinate_to_click(self, 0, 0)
 
         if self.driver_wrapper.is_ios:
-            y += self.driver_wrapper.top_bar_height
+            y += self.driver_wrapper.mobile.top_bar_height
 
         if not silent:
             self.log(f'Tap into the center by coordinates (x: {x}, y: {y}) for "{self.name}"')
@@ -115,12 +115,11 @@ class MobileElement(CoreElement, ABC):
         :return: :class:`PIL.Image.Image`
         """
         if self.driver_wrapper.is_ios:
-            element_box = self._element_box()
             window_height = self.driver.get_window_size()['height']
             image = self.driver_wrapper.screenshot_image()
 
             if window_height > self.size.height:
-                image = image.crop(element_box)
+                image = image.crop(self._clamped_element_box(image))
 
         else:
             image = CoreElement.screenshot_image(self, screenshot_base)
@@ -150,6 +149,21 @@ class MobileElement(CoreElement, ABC):
             return Location(**self.element.location)
 
         return CoreElement.location.fget(self)
+
+    def _clamped_element_box(self, image: Image) -> tuple:
+        """
+        Get the element coordinates on the screenshot, limited by its area.
+
+        The element coordinates are in the CSS pixels of the viewport, while the screenshot is scaled to
+        the screen width, and the native bars are cut out of it, so the element can be bigger than the image.
+
+        :param image: driver screenshot
+        :return: element coordinates on the image (start_x, start_y, end_x, end_y)
+        """
+        scale = image.width / self.driver_wrapper.execute_script('return window.innerWidth')
+        start_x, start_y, end_x, end_y = (round(value * scale) for value in self._element_box())
+
+        return max(start_x, 0), max(start_y, 0), min(end_x, image.width), min(end_y, image.height)
 
     def _element_box(self) -> tuple:
         """

@@ -106,6 +106,15 @@ def redirect(request):
         dw.get('about:blank', silent=True)
 
 
+@pytest.fixture(autouse=True)
+def drop_state():
+    for dw in DriverWrapperSessions.all_sessions:
+        dw.mobile.drop_mobile_state()
+    yield
+    for dw in DriverWrapperSessions.all_sessions:
+        dw.mobile.drop_mobile_state()
+
+
 @pytest.fixture
 def second_driver_wrapper(driver_entities):
     driver = driver_func(driver_entities)
@@ -138,7 +147,7 @@ def visual_comparisons_settings(request):
     VisualComparison.hard_visual_reference_generation = request.config.getoption('--hgr')
     VisualComparison.soft_visual_reference_generation = request.config.getoption('--sgr')
     VisualComparison.skip_screenshot_comparison = request.config.getoption('--sv')
-    VisualComparison.default_threshold = 0.1
+    VisualComparison.ssim.threshold = 0.1
     VisualComparison.test_item = request.node
 
 
