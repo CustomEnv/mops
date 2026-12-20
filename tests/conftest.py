@@ -149,6 +149,7 @@ def visual_comparisons_settings(request):
     VisualComparison.skip_screenshot_comparison = request.config.getoption('--sv')
     VisualComparison.ssim.threshold = 0.1
     VisualComparison.test_item = request.node
+    VisualComparison.comparison_engine = 'pixelmatch'
 
 
 def pytest_collection_modifyitems(items):

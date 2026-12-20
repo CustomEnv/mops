@@ -33,7 +33,7 @@ class PixelmatchSettings:
       every differing pixel fails the comparison.
     """
 
-    threshold: float = 0.2
+    threshold: float = 0
     include_antialiasing: bool = False
     max_diff_pixels: int | None = None
     max_diff_pixel_ratio: float | None = None
