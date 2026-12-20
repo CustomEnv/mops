@@ -60,8 +60,7 @@ jobs:
 
       - name: Install Appium & UiAutomator2 Driver
         run: |
-          npm install -g npm@11.6.4
-          npm install -g appium@4.1.0
+          npm install -g appium@4.1.0 --no-fund --no-audit
           appium driver install uiautomator2@10.8.8
 
       - name: Start Appium Server in the Background
