@@ -4,16 +4,37 @@ from dataclasses import dataclass, replace
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal
 
+from selenium.common.exceptions import WebDriverException
+from selenium.webdriver.remote.command import Command
+
 from mops.exceptions import DriverWrapperException
 from mops.mixins.capabilities import CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY
 from mops.mixins.native_context import NativeContext, NativeSafari
 
 if TYPE_CHECKING:
+    from appium.webdriver.webdriver import WebDriver as AppiumDriver
+
     from mops.base.driver_wrapper import DriverWrapper
     from mops.base.element import Element
 
-LANDSCAPE: str = 'landscape'
-PORTRAIT: str = 'portrait'
+LANDSCAPE: Literal['landscape'] = 'landscape'
+PORTRAIT: Literal['portrait'] = 'portrait'
+PORTRAIT_UPSIDE_DOWN: Literal['portrait_upside_down'] = 'portrait_upside_down'
+LANDSCAPE_RIGHT: Literal['landscape_right'] = 'landscape_right'
+
+# WebDriverAgent orientation values, the WebDriver `orientation` command accepts only the first two
+WDA_ORIENTATIONS = {
+    PORTRAIT: 'PORTRAIT',
+    LANDSCAPE: 'LANDSCAPE',
+    PORTRAIT_UPSIDE_DOWN: 'UIA_DEVICE_ORIENTATION_PORTRAIT_UPSIDEDOWN',
+    LANDSCAPE_RIGHT: 'UIA_DEVICE_ORIENTATION_LANDSCAPERIGHT',
+}
+
+# The unfolded foldable device display is rotated by 180 degrees relative to the folded one
+UNFOLDED_ORIENTATIONS = {
+    PORTRAIT: PORTRAIT_UPSIDE_DOWN,
+    LANDSCAPE: LANDSCAPE_RIGHT,
+}
 
 
 @dataclass(frozen=True)
@@ -47,6 +68,7 @@ class MobileAccess:
     def __init__(self, driver_wrapper: DriverWrapper) -> None:
         self.driver_wrapper = driver_wrapper
         self.state = MobileState()
+        self._appium_driver: AppiumDriver = self.driver_wrapper.driver
 
     @property
     def is_folded(self) -> bool:
@@ -61,12 +83,12 @@ class MobileAccess:
     @property
     def is_portrait(self) -> bool:
         """:return: :obj:`bool` - :obj:`True` when the device is in the portrait orientation."""
-        return self.state.orientation == 'portrait'
+        return self.state.orientation in (PORTRAIT, PORTRAIT_UPSIDE_DOWN)
 
     @property
     def is_landscape(self) -> bool:
         """:return: :obj:`bool` - :obj:`True` when the device is in the landscape orientation."""
-        return self.state.orientation == 'landscape'
+        return self.state.orientation in (LANDSCAPE, LANDSCAPE_RIGHT)
 
     @cached_property
     def native_safari(self) -> NativeSafari:
@@ -158,19 +180,51 @@ class MobileAccess:
         """
         return self._set_hinge_angle(angle, folded=False)
 
-    def rotate(self, orientation: Literal['landscape', 'portrait'] = PORTRAIT) -> MobileAccess:
+    def rotate(
+        self,
+        orientation: Literal['landscape', 'portrait', 'portrait_upside_down', 'landscape_right'] | None = None,
+        retries: int = 3,
+        retry_delay: float = 0.5,
+    ) -> MobileAccess:
         """
-        Rotate the device.
+        Rotate the device. Without an orientation the device is rotated to the opposite one.
 
-        :param orientation: Target orientation: ``'portrait'`` or ``'landscape'``.
+        The unfolded foldable device is rotated by 180 degrees, so its ``'portrait'`` is
+        ``'portrait_upside_down'`` and its ``'landscape'`` is ``'landscape_right'``.
+
+        :param orientation: Target orientation: ``'portrait'``, ``'landscape'``,
+          ``'portrait_upside_down'`` or ``'landscape_right'``. The opposite one when :obj:`None`.
+        :param retries: How many times to retry the rotation, the device may not be ready after the display switch.
+        :param retry_delay: Delay in seconds between the rotation attempts.
         :return: :obj:`.MobileAccess` - The current instance.
         """
-        if orientation not in (LANDSCAPE, PORTRAIT):
-            msg = f'Unsupported orientation "{orientation}": use "portrait" or "landscape"'
+        orientation = orientation or (LANDSCAPE if self.is_portrait else PORTRAIT)
+
+        if orientation not in WDA_ORIENTATIONS:
+            msg = f'Unsupported orientation "{orientation}": use one of {", ".join(WDA_ORIENTATIONS)}'
             raise DriverWrapperException(msg)
 
-        self.driver_wrapper.driver.orientation = orientation.upper()
+        driver_orientation = orientation
+        if self.is_foldable and self.is_unfolded:
+            driver_orientation = UNFOLDED_ORIENTATIONS.get(orientation, orientation)
+
+        for attempt in range(retries):
+            try:
+                self._set_orientation(driver_orientation)
+                break
+            except WebDriverException:
+                if attempt == retries - 1:
+                    raise
+                self.driver_wrapper.wait(retry_delay)
+
         return self._track(orientation=orientation)
+
+    def _set_orientation(self, orientation: str) -> None:
+        """Send the orientation to the driver, the WebDriver command allows only portrait and landscape."""
+        self._appium_driver.execute(
+            Command.SET_SCREEN_ORIENTATION,
+            {'orientation': WDA_ORIENTATIONS[orientation]},
+        )
 
     def drop_mobile_state(self) -> None:
         """
@@ -179,8 +233,10 @@ class MobileAccess:
         :return: None
         """
         if self.is_foldable:
-            self.fold()
-            self.rotate(PORTRAIT)
+            if self.is_unfolded:
+                self.fold()
+            if not self.is_portrait:
+                self.rotate(PORTRAIT)
 
     def _measure(self, bar: Element) -> tuple[int, int, int, int] | None:
         """Measure a native bar, :obj:`None` when the bar is absent in the current device state."""
@@ -195,8 +251,13 @@ class MobileAccess:
         """Send the hinge angle, switch the display and track the folded state."""
         self.driver_wrapper.execute_script('mobile: setSimulatedHingeAngle', {'angle': angle})
         display_id = self.FOLD_DISPLAY_ID if folded else self.UNFOLD_DISPLAY_ID
-        self.driver_wrapper.driver.update_settings({'currentDisplayId': display_id})
-        return self._track(folded=folded)
+        self._appium_driver.update_settings({'currentDisplayId': display_id})
+
+        return self._track(folded=folded, orientation=self._get_orientation())
+
+    def _get_orientation(self) -> str:
+        """Read the orientation of the current display."""
+        return str(self._appium_driver.orientation).lower()
 
     def _track(self, **changes: Any) -> MobileAccess:
         """Remember the device state and reset the cached screenshot box."""
