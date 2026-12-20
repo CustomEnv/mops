@@ -57,6 +57,7 @@ def get_ios_desired_caps(device: str = ''):
         'browserName': 'Safari',
         'newCommandTimeout': 3000,
         'wdaLaunchTimeout': 120000,
+        'webviewConnectTimeout': 60000,
         'autoWebview': True,
         # 'appium:noReset': True,
     }

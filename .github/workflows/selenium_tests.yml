@@ -1,4 +1,4 @@
-name: Selenium Selenoid Tests
+name: Selenium Tests
 
 on:
   push:
@@ -33,7 +33,7 @@ on:
 
 
 jobs:
-  selenium-selenoid:
+  selenium-tests:
     runs-on: ubuntu-24.04
 
     strategy:
@@ -69,7 +69,7 @@ jobs:
       - name: Run Selenium ${{ env.BROWSER }} tests with py${{ matrix.python-version }}
         id: tests
         run: |
-          uv run --no-config pytest tests/web_tests --platform selenium --driver ${{ env.BROWSER }} --env remote --headless -v --alluredir=allure-report -x
+          uv run --no-config pytest tests/web_tests --platform selenium --driver ${{ env.BROWSER }} --env remote --headless -v --alluredir=allure-report
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)
