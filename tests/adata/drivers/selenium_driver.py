@@ -26,6 +26,7 @@ class SeleniumDriver:
             options = entities.selenium_chrome_options
         elif driver_name == 'firefox':
             options = entities.selenium_firefox_options
+            remote_url += '/wd/hub'
         else:
             raise Exception('Unknown driver: %s' % driver_name)
 

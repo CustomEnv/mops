@@ -39,15 +39,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image:
-          - "selenium/standalone-chrome:157.0-chromedriver-157.0-grid-4.55.0-20261212"
-          - "selenium/standalone-firefox:159.0-geckodriver-0.37-grid-4.55.0-20261212"
+        image: [ "selenoid/chrome:128.0", "selenoid/firefox:125.0" ]
         python-version: [ "3.10", "3.14" ]
 
     services:
-      selenium:
+      selenoid:
         image: ${{ matrix.image }}
-        options: --shm-size=2g --memory=4g
+        options: --privileged --memory=4g
         ports:
           - 4444:4444
 
@@ -63,7 +61,7 @@ jobs:
 
       - name: Extract Browser Name
         run: |
-          browser_name=$(echo "${{ matrix.image }}" | sed -E 's|.*/(standalone-)?([^:]+):.*|\2|')
+          browser_name=$(echo "${{ matrix.image }}" | sed -E 's|.*/([^:]+):.*|\1|')
           echo "BROWSER=${browser_name}" >> $GITHUB_ENV
 
       - name: Run Selenium ${{ env.BROWSER }} tests with py${{ matrix.python-version }}
