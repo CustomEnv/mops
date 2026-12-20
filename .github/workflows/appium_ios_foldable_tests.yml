@@ -1,4 +1,4 @@
-name: Appium iOS Foldable (iPhone Duo) Tests
+name:  Appium iOS Safari Foldable Tests
 
 on:
   push:
@@ -16,7 +16,7 @@ on:
 
 jobs:
   ios-foldable-tests:
-    runs-on: macos-27
+    runs-on: xcode-27
 
     steps:
       - name: Checkout Repository
