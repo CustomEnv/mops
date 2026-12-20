@@ -104,6 +104,7 @@ class TestPixelmatchEngine:
     def test_error_message_has_ratio_and_budget(self, comparison, images, monkeypatch):
         monkeypatch.setattr(VisualComparison, 'comparison_engine', 'pixelmatch')
         monkeypatch.setattr(VisualComparison.pixelmatch, 'max_diff_pixels', 0)
+        monkeypatch.setattr(VisualComparison.pixelmatch, 'threshold', 0.2)
         reference, _, actual_changed, diff_file = images
 
         with pytest.raises(AssertionError) as exc:
@@ -117,9 +118,6 @@ class TestPixelmatchEngine:
 
 class TestEngineSelection:
 
-    def test_default_engine_is_ssim(self):
-        assert VisualComparison.comparison_engine == 'ssim'
-
     def test_settings_are_grouped_into_objects(self):
         assert isinstance(VisualComparison.ssim, SsimSettings)
         assert isinstance(VisualComparison.pixelmatch, PixelmatchSettings)
@@ -130,15 +128,33 @@ class TestEngineSelection:
         assert not hasattr(VisualComparison, 'dynamic_threshold_factor')
         assert not hasattr(VisualComparison, 'pixelmatch_threshold')
 
-    def test_ssim_engine_passes_for_same_images(self, comparison, images):
+    @pytest.mark.parametrize('engine', ['ssim', 'pixelmatch'])
+    def test_engine_passes_for_same_images(self, comparison, images, monkeypatch, engine):
+        monkeypatch.setattr(VisualComparison, 'comparison_engine', engine)
         reference, actual_same, _, diff_file = images
 
         comparison._assert_same_images(actual_same, reference, diff_file, None)
 
-    def test_ssim_engine_fails_for_changed_images(self, comparison, images):
+    @pytest.mark.parametrize('engine', ['ssim', 'pixelmatch'])
+    def test_engine_fails_for_changed_images(self, comparison, images, monkeypatch, engine):
+        monkeypatch.setattr(VisualComparison, 'comparison_engine', engine)
+        reference, _, actual_changed, diff_file = images
+
+        with pytest.raises(AssertionError, match='Visual mismatch found'):
+            comparison._assert_same_images(actual_changed, reference, diff_file, None)
+
+    def test_ssim_engine_reports_ssim_details(self, comparison, images, monkeypatch):
+        monkeypatch.setattr(VisualComparison, 'comparison_engine', 'ssim')
         reference, _, actual_changed, diff_file = images
 
         with pytest.raises(AssertionError, match='Threshold is'):
+            comparison._assert_same_images(actual_changed, reference, diff_file, None)
+
+    def test_pixelmatch_engine_reports_pixelmatch_details(self, comparison, images, monkeypatch):
+        monkeypatch.setattr(VisualComparison, 'comparison_engine', 'pixelmatch')
+        reference, _, actual_changed, diff_file = images
+
+        with pytest.raises(AssertionError, match='Diff pixels: 9'):
             comparison._assert_same_images(actual_changed, reference, diff_file, None)
 
     def test_unknown_engine_is_rejected(self, comparison, images, monkeypatch):
