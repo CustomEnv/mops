@@ -64,10 +64,16 @@ jobs:
           browser_name=$(echo "${{ matrix.image }}" | sed -E 's|.*/([^:]+):.*|\1|')
           echo "BROWSER=${browser_name}" >> $GITHUB_ENV
 
+      - name: Start Xvfb
+        run: |
+          # the runner overrides the image entrypoint, so the display is started here
+          Xvfb :99 -screen 0 1920x1080x24 -ac &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
       - name: Run Selenium ${{ env.BROWSER }} tests with py${{ matrix.python-version }}
         id: tests
         run: |
-          uv run --no-config pytest tests/web_tests --platform selenium --driver ${{ env.BROWSER }} --headless -v --alluredir=allure-report
+          uv run --no-config pytest tests/web_tests --platform selenium --driver ${{ env.BROWSER }} --headless -v -x --alluredir=allure-report
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)
