@@ -262,7 +262,7 @@ class MobileAccess:
         display_id = self.FOLD_DISPLAY_ID if folded else self.UNFOLD_DISPLAY_ID
         self._appium_driver.update_settings({'currentDisplayId': display_id})
 
-        return self._track(orientation=self._get_orientation())
+        return self._track(folded=folded, orientation=self._get_orientation())
 
     def _get_hinge_angle(self) -> float:
         """Read the current hinge angle of the foldable device."""

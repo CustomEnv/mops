@@ -66,7 +66,7 @@ def test_folded_device_cuts_right_and_bottom_bars(driver_wrapper, colored_blocks
 
 
 def test_unfolded_device_cuts_top_bar(driver_wrapper, colored_blocks_page):
-    mobile = driver_wrapper.mobile
+    mobile = driver_wrapper.mobile.unfold()
     width, height = driver_wrapper.get_screen_size().width, driver_wrapper.get_screen_size().height
 
     left, top, right, bottom = mobile.page_box(width, height)
