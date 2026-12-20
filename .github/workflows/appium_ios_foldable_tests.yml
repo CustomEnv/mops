@@ -64,12 +64,19 @@ jobs:
           npm install -g appium@4.1.0
           appium driver install xcuitest@13.11.1
 
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+          xcrun simctl list runtimes | grep -E '^iOS'
+
       - name: Boot iPhone Duo Simulator
         run: |
-          udid=$(xcrun simctl list devices available | grep -m1 '^ *iPhone Duo (' | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+          # iPhone Duo is installed for both iOS 27.1 and iOS 27.2, pick the one matching the device profile
+          udid=$(xcrun simctl list devices available | awk '/-- iOS 27.2 --/{f=1;next} /^-- /{f=0} f && /iPhone Duo \(/' \
+            | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
           if [ -z "$udid" ]; then
-            runtime=$(xcrun simctl list runtimes available | grep -oE 'SimRuntime\.iOS-[0-9-]+' | sort -V | tail -1)
-            udid=$(xcrun simctl create 'iPhone Duo' 'iPhone Duo' "com.apple.CoreSimulator.$runtime")
+            udid=$(xcrun simctl create 'iPhone Duo' 'iPhone Duo' 'com.apple.CoreSimulator.SimRuntime.iOS-27-2')
           fi
           xcrun simctl boot "$udid" || true
           echo "udid=$udid" >> "$GITHUB_ENV"

@@ -19,6 +19,7 @@ IOS_DEVICES = {
         'deviceName': 'iPhone Duo',
         'platformVersion': '27.2',
         CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY: True,
+        'showXcodeLog': True,
     },
 }
 
