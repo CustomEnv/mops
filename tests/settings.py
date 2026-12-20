@@ -51,7 +51,7 @@ def get_ios_desired_caps(device: str = ''):
         raise ValueError(msg)
 
     caps = {
-        'udid': env.get('udid') or '',
+        'udid': env.get('udid') or 'B8FA6990-DFDE-4543-AC30-E83431A5D8C3',
         'automationName': 'XCUITest',
         'platformName': 'iOS',
         'browserName': 'Safari',

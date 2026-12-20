@@ -1,0 +1,37 @@
+name: 'Install Appium'
+description: 'Install Appium and the given driver, cached between the runs'
+
+inputs:
+  appium-version:
+    description: 'Appium version'
+    required: true
+  driver:
+    description: 'Appium driver name, e.g. xcuitest'
+    required: true
+  driver-version:
+    description: 'Appium driver version'
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Cache Appium
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.npm
+          ~/.appium
+          ~/npm-global
+        key: appium-${{ runner.os }}-${{ inputs.appium-version }}-${{ inputs.driver }}-${{ inputs.driver-version }}
+
+    - name: Install Appium
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        npm install -g "appium@${{ inputs.appium-version }}" --prefix "$HOME/npm-global" --no-fund --no-audit
+        "$HOME/npm-global/bin/appium" driver install "${{ inputs.driver }}@${{ inputs.driver-version }}"
+
+    - name: Add Appium to PATH
+      shell: bash
+      run: echo "$HOME/npm-global/bin" >> "$GITHUB_PATH"
