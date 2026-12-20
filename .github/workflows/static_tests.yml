@@ -11,7 +11,32 @@ on:
       - 'LICENSE'
       - '.gitignore'
       - 'mops/__init__.py'
+      - '.github/workflows/appium_android_tests.yml'
+      - '.github/workflows/appium_ios_foldable_tests.yml'
+      - '.github/workflows/appium_ios_tests.yml'
+      - '.github/workflows/manual_update_screenshots.yml'
+      - '.github/workflows/playwright_tests.yml'
+      - '.github/workflows/publish-to-pypi.yml'
+      - '.github/workflows/ruff.yml'
+      - '.github/workflows/selenium_safari_tests.yml'
+      - '.github/workflows/selenium_tests.yml'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - 'mops/__init__.py'
+      - '.github/workflows/appium_android_tests.yml'
+      - '.github/workflows/appium_ios_foldable_tests.yml'
+      - '.github/workflows/appium_ios_tests.yml'
+      - '.github/workflows/manual_update_screenshots.yml'
+      - '.github/workflows/playwright_tests.yml'
+      - '.github/workflows/publish-to-pypi.yml'
+      - '.github/workflows/ruff.yml'
+      - '.github/workflows/selenium_safari_tests.yml'
+      - '.github/workflows/selenium_tests.yml'
 
 
 jobs:

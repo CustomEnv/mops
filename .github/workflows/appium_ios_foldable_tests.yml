@@ -12,7 +12,33 @@ on:
       - 'LICENSE'
       - '.gitignore'
       - 'mops/__init__.py'
+      - '.github/workflows/appium_android_tests.yml'
+      - '.github/workflows/appium_ios_tests.yml'
+      - '.github/workflows/manual_update_screenshots.yml'
+      - '.github/workflows/playwright_tests.yml'
+      - '.github/workflows/publish-to-pypi.yml'
+      - '.github/workflows/ruff.yml'
+      - '.github/workflows/selenium_safari_tests.yml'
+      - '.github/workflows/selenium_tests.yml'
+      - '.github/workflows/static_tests.yml'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'tests/static_tests/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - 'mops/__init__.py'
+      - '.github/workflows/appium_android_tests.yml'
+      - '.github/workflows/appium_ios_tests.yml'
+      - '.github/workflows/manual_update_screenshots.yml'
+      - '.github/workflows/playwright_tests.yml'
+      - '.github/workflows/publish-to-pypi.yml'
+      - '.github/workflows/ruff.yml'
+      - '.github/workflows/selenium_safari_tests.yml'
+      - '.github/workflows/selenium_tests.yml'
+      - '.github/workflows/static_tests.yml'
 
 jobs:
   ios-foldable-tests:
@@ -34,9 +60,9 @@ jobs:
 
       - name: Install Appium & XCUITest Driver
         run: |
-          npm install -g npm@11.6.4
-          npm install -g appium@3.1.2
-          appium driver install xcuitest@10.14.1
+          npm install -g npm@12.2.3
+          npm install -g appium@4.1.0
+          appium driver install xcuitest@13.11.1
 
       - name: Boot iPhone Duo Simulator
         run: |
