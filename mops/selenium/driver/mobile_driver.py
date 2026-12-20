@@ -229,7 +229,7 @@ class MobileDriver(CoreDriver):
             self.log(f'Tap by given coordinates (x: {x}, y: {y})')
 
         if self.is_ios:
-            self.driver.tap(positions=[(x, y)])
+            self.execute_script('mobile: tap', {'x': x, 'y': y})
         elif self.is_android:
             CoreDriver.click_by_coordinates(self, x=x, y=y, silent=True)
 

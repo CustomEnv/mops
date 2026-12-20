@@ -444,6 +444,19 @@ class VisualComparison:
         diff_image = render_diff_image(output_image, result, diff_color=self.diff_color_scheme)
         return result.diff_pixels > allowed_pixels, diff_image, details
 
+    def _get_device_state(self) -> str:
+        """
+        Get the foldable device state for the screenshot name.
+
+        :return: ``_folded`` or ``_unfolded`` for the foldable device, an empty string otherwise
+        """
+        mobile = self.driver_wrapper.mobile
+
+        if not mobile.is_foldable:
+            return ''
+
+        return '_folded' if mobile.is_folded else '_unfolded'
+
     def _get_screenshot_name(self, filename: str = '', test_function_name: str = '', name_suffix: str = '') -> str:
         """
         Get screenshot name
@@ -484,7 +497,10 @@ class VisualComparison:
                 device_name = caps['deviceName']
 
             platform_version = caps['platformVersion']
-            screenshot_name = f'{device_name}_v_{platform_version}_appium_{self.driver_wrapper.browser_name}'
+            device_state = self._get_device_state()
+            screenshot_name = (
+                f'{device_name}_v_{platform_version}{device_state}_appium_{self.driver_wrapper.browser_name}'
+            )
         elif self.driver_wrapper.is_selenium:
             platform_name = self.driver_wrapper.driver.caps['platformName']
             screenshot_name = f'{platform_name}_selenium_{self.driver_wrapper.browser_name}'
