@@ -13,7 +13,7 @@ runs:
   using: 'composite'
   steps:
     - name: Upload Allure Report as Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: allure-report-${{ inputs.browser-name }}-${{ inputs.engine }}
         path: allure-report

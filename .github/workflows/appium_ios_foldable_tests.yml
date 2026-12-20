@@ -12,15 +12,6 @@ on:
       - 'LICENSE'
       - '.gitignore'
       - 'mops/__init__.py'
-      - '.github/workflows/appium_android_tests.yml'
-      - '.github/workflows/appium_ios_tests.yml'
-      - '.github/workflows/manual_update_screenshots.yml'
-      - '.github/workflows/playwright_tests.yml'
-      - '.github/workflows/publish-to-pypi.yml'
-      - '.github/workflows/ruff.yml'
-      - '.github/workflows/selenium_safari_tests.yml'
-      - '.github/workflows/selenium_tests.yml'
-      - '.github/workflows/static_tests.yml'
   pull_request:
     paths-ignore:
       - 'docs/**'
@@ -46,7 +37,7 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Environment
         id: setup
@@ -58,25 +49,11 @@ jobs:
         with:
           node-version: '26'
 
-      - name: Install Appium & XCUITest Driver
-        run: |
-          npm install -g npm@12.2.3
-          npm install -g appium@4.1.0
-          appium driver install xcuitest@13.11.1
-
       - name: Select Xcode 27.2
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
           xcrun simctl list runtimes | grep -E '^iOS'
-
-      - name: Download Prebuilt WebDriverAgent
-        run: |
-          asset="wda-xcode27.2-xcuitest13.11.1.tar.gz"
-          curl -fsSL -o wda.tar.gz "https://github.com/CustomEnv/WDAs/releases/download/${asset%.tar.gz}/${asset}"
-          mkdir -p "$RUNNER_TEMP/wda"
-          tar -xzf wda.tar.gz -C "$RUNNER_TEMP/wda"
-          echo "WDA_PATH=$RUNNER_TEMP/wda/Build/Products/Debug-iphonesimulator/WebDriverAgentRunner-Runner.app" >> "$GITHUB_ENV"
 
       - name: Boot iPhone Duo Simulator
         run: |
@@ -88,6 +65,20 @@ jobs:
           fi
           xcrun simctl boot "$udid" || true
           echo "udid=$udid" >> "$GITHUB_ENV"
+
+      - name: Install Appium & XCUITest Driver
+        run: |
+          npm install -g npm@12.2.3
+          npm install -g appium@4.1.0
+          appium driver install xcuitest@13.11.1
+
+      - name: Download Prebuilt WebDriverAgent
+        run: |
+          asset="wda-xcode27.2-xcuitest13.11.1.tar.gz"
+          curl -fsSL -o wda.tar.gz "https://github.com/CustomEnv/WDAs/releases/download/${asset%.tar.gz}/${asset}"
+          mkdir -p "$RUNNER_TEMP/wda"
+          tar -xzf wda.tar.gz -C "$RUNNER_TEMP/wda"
+          echo "WDA_PATH=$RUNNER_TEMP/wda/Build/Products/Debug-iphonesimulator/WebDriverAgentRunner-Runner.app" >> "$GITHUB_ENV"
 
       - name: Start Appium Server in the Background
         run: |

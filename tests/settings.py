@@ -8,18 +8,17 @@ automation_playground_repo_name = 'test-automation-playground'
 appium_logs_path = '.venv/.tmp/logs/android_appium.txt'
 android_device_start_timeout = 60
 
-DEFAULT_IOS_DEVICE = 'iphone-16'
+DEFAULT_IOS_DEVICE = 'iphone-17'
 
 IOS_DEVICES = {
-    'iphone-16': {
-        'deviceName': 'iPhone 16',
-        'platformVersion': '18.6',
+    'iphone-17': {
+        'deviceName': 'iPhone 17',
+        'platformVersion': '27.2',
     },
     'duo': {
         'deviceName': 'iPhone Duo',
         'platformVersion': '27.2',
         CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY: True,
-        'showXcodeLog': True,
     },
 }
 
