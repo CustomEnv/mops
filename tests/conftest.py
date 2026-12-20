@@ -33,7 +33,11 @@ DESKTOP_WINDOW_SIZE = Size(1024, 900)
 def pytest_addoption(parser):
     parser.addoption('--headless', action='store_true', help='Run in headless mode')
     parser.addoption('--driver', default='chrome', help='Browser name')
-    parser.addoption('--platform', default='selenium', help='Platform name')
+    parser.addoption(
+        '--platform',
+        default='selenium',
+        help='Platform name with an optional device profile: ios, ios-duo, android, selenium, playwright',
+    )
     parser.addoption('--gr', action='store_true', help='Generate reference images in visual tests')
     parser.addoption('--sv', action='store_true', help='Generate reference images in visual tests')
     parser.addoption('--hgr', action='store_true', help='Hard generate reference images in visual tests')
@@ -50,7 +54,13 @@ def driver_name(request):
 
 @pytest.fixture(scope='session')
 def platform(request):
-    return request.config.getoption('platform').lower()
+    # the device profile (`ios-duo`) is not a platform name, see DriverEntities
+    return request.config.getoption('platform').lower().partition('-')[0]
+
+
+@pytest.fixture(scope='session')
+def platform_device(request):
+    return request.config.getoption('platform').lower().partition('-')[2] or None
 
 
 @pytest.fixture(scope='session')
@@ -156,7 +166,7 @@ def pytest_collection_modifyitems(items):
     for item in items:
         skip_platform(
             item=item,
-            platform=item.session.config.getoption("--platform"),
+            platform=item.session.config.getoption("--platform").lower().partition('-')[0],
             browser=item.session.config.getoption("--driver")
         )
 

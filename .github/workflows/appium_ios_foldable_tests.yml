@@ -1,0 +1,68 @@
+name: Appium iOS Foldable (iPhone Duo) Tests
+
+on:
+  push:
+    branches:
+      - 'master'
+    paths-ignore:
+      - 'docs/**'
+      - 'tests/static_tests/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - 'mops/__init__.py'
+  pull_request:
+
+jobs:
+  ios-foldable-tests:
+    runs-on: macos-27
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Environment
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          python-version: '3.10'
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '25.2.1'
+
+      - name: Install Appium & XCUITest Driver
+        run: |
+          npm install -g npm@11.6.4
+          npm install -g appium@3.1.2
+          appium driver install xcuitest@10.14.1
+
+      - name: Boot iPhone Duo Simulator
+        run: |
+          udid=$(xcrun simctl list devices available | grep -m1 '^ *iPhone Duo (' | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+          if [ -z "$udid" ]; then
+            runtime=$(xcrun simctl list runtimes available | grep -oE 'SimRuntime\.iOS-[0-9-]+' | sort -V | tail -1)
+            udid=$(xcrun simctl create 'iPhone Duo' 'iPhone Duo' "com.apple.CoreSimulator.$runtime")
+          fi
+          xcrun simctl boot "$udid" || true
+          echo "udid=$udid" >> "$GITHUB_ENV"
+
+      - name: Start Appium Server in the Background
+        run: |
+          nohup appium > appium.log 2>&1 &
+          sleep 10
+
+      - name: Run iPhone Duo tests
+        id: tests
+        timeout-minutes: 30
+        run: |
+          uv run --no-config pytest tests/web_tests/foldable_sim_test --platform ios-duo --driver safari -v --alluredir=allure-report --reruns=2
+        continue-on-error: true
+
+      - name: Teardown (Allure Report and Error Handling)
+        if: ${{ steps.tests.outcome == 'failure' }}
+        uses: ./.github/actions/teardown
+        with:
+          browser-name: "safari"
+          engine: "appium"

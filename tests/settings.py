@@ -1,10 +1,27 @@
 import os
 
+from mops.mixins.capabilities import CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY
+
 domain_name = 'https://customenv.github.io'
 automation_playground_repo_name = 'test-automation-playground'
 
 appium_logs_path = '.venv/.tmp/logs/android_appium.txt'
 android_device_start_timeout = 60
+
+DEFAULT_IOS_DEVICE = 'iphone-16'
+
+IOS_DEVICES = {
+    'iphone-16': {
+        'deviceName': 'iPhone 16',
+        'platformVersion': '18.6',
+    },
+    'duo': {
+        'deviceName': 'iPhone Duo',
+        'platformVersion': '27.2',
+        CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY: True,
+    },
+}
+
 
 def get_android_desired_caps():
     env = os.environ
@@ -25,13 +42,15 @@ def get_android_desired_caps():
         'adbExecTimeout': 120000,
     }
 
-def get_ios_desired_caps():
+def get_ios_desired_caps(device: str = ''):
     env = os.environ
-    platform_version = '18.6'
+    device_caps = IOS_DEVICES.get(device or DEFAULT_IOS_DEVICE)
 
-    return {
-        'deviceName': 'iPhone 16',
-        'platformVersion': platform_version,
+    if device_caps is None:
+        msg = f'Unknown iOS device "{device}": use one of {", ".join(sorted(IOS_DEVICES))}'
+        raise ValueError(msg)
+
+    caps = {
         'udid': env.get('udid') or '',
         'automationName': 'XCUITest',
         'platformName': 'iOS',
@@ -41,3 +60,5 @@ def get_ios_desired_caps():
         'autoWebview': True,
         # 'appium:noReset': True,
     }
+    caps.update(device_caps)
+    return caps
