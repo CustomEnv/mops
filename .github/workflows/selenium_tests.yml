@@ -45,12 +45,9 @@ jobs:
 
         python-version: [ "3.10", "3.14" ]
 
-    services:
-      selenoid:
-        image: ${{ matrix.image }}
-        options: --privileged --memory=4g
-        ports:
-          - 4444:4444
+    container:
+      image: ${{ matrix.image }}
+      options: --user root --shm-size=2g
 
     steps:
       - name: Checkout code
@@ -70,7 +67,7 @@ jobs:
       - name: Run Selenium ${{ env.BROWSER }} tests with py${{ matrix.python-version }}
         id: tests
         run: |
-          uv run --no-config pytest tests/web_tests --platform selenium --driver ${{ env.BROWSER }} --env remote --headless -v --alluredir=allure-report
+          uv run --no-config pytest tests/web_tests --platform selenium --driver ${{ env.BROWSER }} --headless -v --alluredir=allure-report
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)
