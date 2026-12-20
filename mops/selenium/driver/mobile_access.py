@@ -30,12 +30,6 @@ WDA_ORIENTATIONS = {
     LANDSCAPE_RIGHT: 'UIA_DEVICE_ORIENTATION_LANDSCAPERIGHT',
 }
 
-# The unfolded foldable device display is rotated by 180 degrees relative to the folded one
-UNFOLDED_ORIENTATIONS = {
-    PORTRAIT: PORTRAIT_UPSIDE_DOWN,
-    LANDSCAPE: LANDSCAPE_RIGHT,
-}
-
 
 @dataclass(frozen=True)
 class MobileState:
@@ -189,8 +183,8 @@ class MobileAccess:
         """
         Rotate the device. Without an orientation the device is rotated to the opposite one.
 
-        The unfolded foldable device is rotated by 180 degrees, so its ``'portrait'`` is
-        ``'portrait_upside_down'`` and its ``'landscape'`` is ``'landscape_right'``.
+        The foldable device is rotated by 180 degrees: its ``'landscape'`` is ``'landscape_right'``,
+        and its ``'portrait'`` is ``'portrait_upside_down'`` when unfolded.
 
         :param orientation: Target orientation: ``'portrait'``, ``'landscape'``,
           ``'portrait_upside_down'`` or ``'landscape_right'``. The opposite one when :obj:`None`.
@@ -204,9 +198,7 @@ class MobileAccess:
             msg = f'Unsupported orientation "{orientation}": use one of {", ".join(WDA_ORIENTATIONS)}'
             raise DriverWrapperException(msg)
 
-        driver_orientation = orientation
-        if self.is_foldable and self.is_unfolded:
-            driver_orientation = UNFOLDED_ORIENTATIONS.get(orientation, orientation)
+        driver_orientation = self._driver_orientation(orientation)
 
         for attempt in range(retries):
             try:
@@ -217,7 +209,7 @@ class MobileAccess:
                     raise
                 self.driver_wrapper.wait(retry_delay)
 
-        return self._track(orientation=orientation)
+        return self
 
     def _set_orientation(self, orientation: str) -> None:
         """Send the orientation to the driver, the WebDriver command allows only portrait and landscape."""
@@ -225,6 +217,20 @@ class MobileAccess:
             Command.SET_SCREEN_ORIENTATION,
             {'orientation': WDA_ORIENTATIONS[orientation]},
         )
+        self._track(orientation=orientation)
+
+    def _driver_orientation(self, orientation: str) -> str:
+        """Get the device orientation of the logical one: the foldable device is rotated by 180 degrees."""
+        if not self.is_foldable:
+            return orientation
+
+        if orientation == LANDSCAPE:
+            return LANDSCAPE_RIGHT
+
+        if orientation == PORTRAIT and self.is_unfolded:
+            return PORTRAIT_UPSIDE_DOWN
+
+        return orientation
 
     def drop_mobile_state(self) -> None:
         """
@@ -232,11 +238,13 @@ class MobileAccess:
 
         :return: None
         """
-        if self.is_foldable:
-            if self.is_unfolded:
-                self.fold()
-            if not self.is_portrait:
-                self.rotate(PORTRAIT)
+        if not self.is_foldable:
+            return
+
+        if self._get_hinge_angle() > self.FOLD_ANGLE:
+            self.fold()
+        if self._get_orientation() != PORTRAIT:
+            self.rotate(PORTRAIT)
 
     def _measure(self, bar: Element) -> tuple[int, int, int, int] | None:
         """Measure a native bar, :obj:`None` when the bar is absent in the current device state."""
@@ -250,10 +258,15 @@ class MobileAccess:
     def _set_hinge_angle(self, angle: int, folded: bool) -> MobileAccess:
         """Send the hinge angle, switch the display and track the folded state."""
         self.driver_wrapper.execute_script('mobile: setSimulatedHingeAngle', {'angle': angle})
+        self.driver_wrapper.wait(0.5, reason='Stabilise')
         display_id = self.FOLD_DISPLAY_ID if folded else self.UNFOLD_DISPLAY_ID
         self._appium_driver.update_settings({'currentDisplayId': display_id})
 
-        return self._track(folded=folded, orientation=self._get_orientation())
+        return self._track(orientation=self._get_orientation())
+
+    def _get_hinge_angle(self) -> float:
+        """Read the current hinge angle of the foldable device."""
+        return float(self.driver_wrapper.execute_script('mobile: getSimulatedHingeAngle'))
 
     def _get_orientation(self) -> str:
         """Read the orientation of the current display."""

@@ -120,9 +120,6 @@ def redirect(request):
 def drop_state():
     for dw in DriverWrapperSessions.all_sessions:
         dw.mobile.drop_mobile_state()
-    yield
-    for dw in DriverWrapperSessions.all_sessions:
-        dw.mobile.drop_mobile_state()
 
 
 @pytest.fixture
@@ -137,8 +134,8 @@ def driver_wrapper(driver_entities):
     driver = driver_func(driver_entities)
     driver.mobile.drop_mobile_state()
     yield driver
-    driver.quit(silent=True)
     driver.mobile.drop_mobile_state()
+    driver.quit(silent=True)
 
 
 def driver_func(driver_entities):
