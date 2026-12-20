@@ -70,6 +70,14 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes | grep -E '^iOS'
 
+      - name: Download Prebuilt WebDriverAgent
+        run: |
+          asset="wda-xcode27.2-xcuitest13.11.1.tar.gz"
+          curl -fsSL -o wda.tar.gz "https://github.com/CustomEnv/WDAs/releases/download/${asset%.tar.gz}/${asset}"
+          mkdir -p "$RUNNER_TEMP/wda"
+          tar -xzf wda.tar.gz -C "$RUNNER_TEMP/wda"
+          echo "WDA_PATH=$RUNNER_TEMP/wda/Build/Products/Debug-iphonesimulator/WebDriverAgentRunner-Runner.app" >> "$GITHUB_ENV"
+
       - name: Boot iPhone Duo Simulator
         run: |
           # iPhone Duo is installed for both iOS 27.1 and iOS 27.2, pick the one matching the device profile

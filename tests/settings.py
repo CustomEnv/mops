@@ -62,4 +62,10 @@ def get_ios_desired_caps(device: str = ''):
         # 'appium:noReset': True,
     }
     caps.update(device_caps)
+
+    # prebuilt WebDriverAgent, so the session does not build WDA with xcodebuild every time
+    wda_path = env.get('WDA_PATH')
+    if wda_path:
+        caps.update({'usePreinstalledWDA': True, 'prebuiltWDAPath': wda_path})
+
     return caps
