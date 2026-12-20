@@ -58,12 +58,10 @@ jobs:
         with:
           node-version: '26'
 
-      - name: Install Appium
-        uses: ./.github/actions/appium
-        with:
-          appium-version: '4.1.0'
-          driver: 'uiautomator2'
-          driver-version: '10.8.8'
+      - name: Install Appium & UiAutomator2 Driver
+        run: |
+          npm install -g appium@4.1.0 --no-fund --no-audit
+          appium driver install uiautomator2@10.8.8
 
       - name: Start Appium Server in the Background
         run: |

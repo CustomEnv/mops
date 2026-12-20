@@ -40,8 +40,8 @@ jobs:
       fail-fast: false
       matrix:
         image:
-          - "selenium/standalone-chrome:159.0-chromedriver-159.0-grid-4.55.0-20261212"
-          - "selenium/standalone-firefox:161.0-geckodriver-0.37-grid-4.55.0-20261212"
+          - "selenium/standalone-chrome:157.0-chromedriver-157.0-grid-4.55.0-20261212"
+          - "selenium/standalone-firefox:159.0-geckodriver-0.37-grid-4.55.0-20261212"
         python-version: [ "3.10", "3.14" ]
 
     services:
