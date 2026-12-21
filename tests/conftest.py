@@ -45,6 +45,12 @@ def pytest_addoption(parser):
     parser.addoption('--appium-port', default='4723')
     parser.addoption('--appium-ip', default='127.0.0.1')
     parser.addoption('--env', default='local', choices=['local', 'remote'])
+    parser.addoption(
+        '--phone-state',
+        default='none',
+        choices=['none', 'fold', 'unfold'],
+        help='Foldable device state to keep during the run: fold, unfold or none (the tests decide)',
+    )
 
 
 @pytest.fixture(scope='session')
@@ -116,10 +122,19 @@ def redirect(request):
         dw.get('about:blank', silent=True)
 
 
+def apply_phone_state(driver_wrapper, state: str) -> None:
+    driver_wrapper.mobile.drop_mobile_state()
+
+    if state != 'none':
+        getattr(driver_wrapper.mobile, state)()
+
+
 @pytest.fixture(autouse=True)
-def drop_state():
+def set_state(request):
+    state = request.config.getoption('phone_state')
+
     for dw in DriverWrapperSessions.all_sessions:
-        dw.mobile.drop_mobile_state()
+        apply_phone_state(dw, state)
 
 
 @pytest.fixture
@@ -132,7 +147,7 @@ def second_driver_wrapper(driver_entities):
 @pytest.fixture(scope='session')
 def driver_wrapper(driver_entities):
     driver = driver_func(driver_entities)
-    driver.mobile.drop_mobile_state()
+    apply_phone_state(driver, driver_entities.config.getoption('phone_state'))
     yield driver
     driver.mobile.drop_mobile_state()
     driver.quit(silent=True)

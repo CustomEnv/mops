@@ -14,6 +14,12 @@ def foldable_session(driver_wrapper):
         pytest.skip('Requires a foldable device session')
 
 
+@pytest.fixture(autouse=True)
+def set_state(driver_wrapper):
+    """The device state is driven by the tests, the ``--phone-state`` option is ignored here."""
+    driver_wrapper.mobile.drop_mobile_state()
+
+
 def test_fold_and_unfold_track_state(driver_wrapper):
     mobile = driver_wrapper.mobile
 

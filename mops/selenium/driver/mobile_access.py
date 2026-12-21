@@ -10,7 +10,7 @@ from selenium.webdriver.remote.command import Command
 from mops.exceptions import DriverWrapperException
 from mops.mixins.capabilities import CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY
 from mops.mixins.native_context import NativeContext, NativeSafari
-from mops.utils.decorators import wait_until
+from mops.utils.decorators import retry, wait_until
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -254,10 +254,14 @@ class MobileAccess:
         if self._get_hinge_angle() > self.FOLD_ANGLE:
             self.fold()
 
-        # the orientation read may be stale, the screen size is not
-        size = self.driver_wrapper.get_screen_size()
-        if size.width > size.height:
+        if self._is_landscape():
             self.rotate(PORTRAIT)
+
+    @retry((WebDriverException,))
+    def _is_landscape(self) -> bool:
+        """Check the current landscape orientation by the screen size, the orientation read may be stale."""
+        size = self.driver_wrapper.get_screen_size()
+        return size.width > size.height
 
     def _measure(self, bar: Element) -> tuple[int, int, int, int] | None:
         """Measure a native bar, :obj:`None` when the bar is absent in the current device state."""

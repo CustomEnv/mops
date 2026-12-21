@@ -35,6 +35,11 @@ jobs:
   ios-foldable-tests:
     runs-on: xcode-27
 
+    strategy:
+      fail-fast: false
+      matrix:
+        phone-state: [ fold, unfold ]
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -84,11 +89,21 @@ jobs:
           nohup appium > appium.log 2>&1 &
           sleep 10
 
-      - name: Run iPhone Duo tests
+      - name: Run iPhone Duo tests (${{ matrix.phone-state }})
         id: tests
         timeout-minutes: 30
         run: |
-          uv run --no-config pytest tests/web_tests/foldable_sim_test --platform ios-duo --driver safari -v --alluredir=allure-report --reruns=2
+          uv run --no-config pytest tests/web_tests --ignore=tests/web_tests/foldable_sim_test \
+            --platform ios-duo --driver safari --phone-state ${{ matrix.phone-state }} \
+            -m 'not low' -v --alluredir=allure-report --reruns=2
+        continue-on-error: true
+
+      - name: Run iPhone Duo state tests
+        if: matrix.phone-state == 'fold'
+        timeout-minutes: 30
+        run: |
+          uv run --no-config pytest tests/web_tests/foldable_sim_test --platform ios-duo --driver safari \
+            -v --alluredir=allure-report --reruns=2
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)
