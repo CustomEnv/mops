@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from functools import cached_property
+from functools import cached_property, partial
 from typing import TYPE_CHECKING, Any, Literal
 
 from selenium.common.exceptions import WebDriverException
@@ -10,8 +10,11 @@ from selenium.webdriver.remote.command import Command
 from mops.exceptions import DriverWrapperException
 from mops.mixins.capabilities import CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY
 from mops.mixins.native_context import NativeContext, NativeSafari
+from mops.utils.decorators import wait_until
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from appium.webdriver.webdriver import WebDriver as AppiumDriver
 
     from mops.base.driver_wrapper import DriverWrapper
@@ -58,6 +61,13 @@ class MobileAccess:
 
     FOLD_ANGLE, UNFOLD_ANGLE = 0, 180
     FOLD_DISPLAY_ID, UNFOLD_DISPLAY_ID = 1, 3
+
+    #: Seconds to wait for the device state to be applied.
+    STATE_TIMEOUT: float = 5
+    #: Seconds between the device state checks.
+    STATE_POLL_DELAY: float = 0.2
+    #: The simulator does not guarantee the exact hinge angle, so the angle is compared with a tolerance.
+    HINGE_ANGLE_TOLERANCE: int = 5
 
     def __init__(self, driver_wrapper: DriverWrapper) -> None:
         self.driver_wrapper = driver_wrapper
@@ -243,7 +253,10 @@ class MobileAccess:
 
         if self._get_hinge_angle() > self.FOLD_ANGLE:
             self.fold()
-        if self._get_orientation() != PORTRAIT:
+
+        # the orientation read may be stale, the screen size is not
+        size = self.driver_wrapper.get_screen_size()
+        if size.width > size.height:
             self.rotate(PORTRAIT)
 
     def _measure(self, bar: Element) -> tuple[int, int, int, int] | None:
@@ -258,11 +271,30 @@ class MobileAccess:
     def _set_hinge_angle(self, angle: int, folded: bool) -> MobileAccess:
         """Send the hinge angle, switch the display and track the folded state."""
         self.driver_wrapper.execute_script('mobile: setSimulatedHingeAngle', {'angle': angle})
-        self.driver_wrapper.wait(0.5, reason='Stabilise')
+        self._wait_for_state(partial(self._is_hinge_angle_set, angle), f'the hinge angle {angle}')
         display_id = self.FOLD_DISPLAY_ID if folded else self.UNFOLD_DISPLAY_ID
         self._appium_driver.update_settings({'currentDisplayId': display_id})
 
         return self._track(folded=folded, orientation=self._get_orientation())
+
+    def _is_hinge_angle_set(self, angle: int) -> bool:
+        """Check whether the hinge angle is close enough to the requested one."""
+        return abs(self._get_hinge_angle() - angle) <= self.HINGE_ANGLE_TOLERANCE
+
+    def _wait_for_state(self, is_ready: Callable[[], bool], state: str) -> bool:
+        """
+        Wait for the device state change to be applied.
+
+        :param is_ready: Check of the expected device state.
+        :param state: The expected state for the log message.
+        :return: :obj:`bool` - :obj:`True` when the state is reached, :obj:`False` on timeout.
+        """
+        is_ready_state = wait_until(is_ready, timeout=self.STATE_TIMEOUT, delay=self.STATE_POLL_DELAY)
+
+        if not is_ready_state:
+            self.driver_wrapper.log(f'The device is not in {state} after {self.STATE_TIMEOUT} seconds', level='warning')
+
+        return is_ready_state
 
     def _get_hinge_angle(self) -> float:
         """Read the current hinge angle of the foldable device."""

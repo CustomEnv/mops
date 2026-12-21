@@ -59,6 +59,7 @@ def get_ios_desired_caps(device: str = ''):
         'wdaLaunchTimeout': 120000,
         'webviewConnectTimeout': 60000,
         'autoWebview': True,
+        'appium:waitForIdleTimeout': 2.5,
         # 'appium:noReset': True,
     }
     caps.update(device_caps)
