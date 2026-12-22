@@ -32,13 +32,8 @@ on:
       - '.github/workflows/static_tests.yml'
 
 jobs:
-  ios-foldable-tests:
+  ios-tests:
     runs-on: xcode-27
-
-    strategy:
-      fail-fast: false
-      matrix:
-        phone-state: [ fold, unfold ]
 
     steps:
       - name: Checkout Repository
@@ -71,10 +66,15 @@ jobs:
           xcrun simctl boot "$udid" || true
           echo "udid=$udid" >> "$GITHUB_ENV"
 
-      - name: Install Appium & XCUITest Driver
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Install Appium Driver
         run: |
-          npm install -g appium@4.1.0 --no-fund --no-audit
-          appium driver install xcuitest@13.11.1
+          pnpm --dir "${RUNNER_TEMP}/appium" add appium@4.1.0
+          echo "${RUNNER_TEMP}/appium/node_modules/.bin" >> "$GITHUB_PATH"
+          "${RUNNER_TEMP}/appium/node_modules/.bin/appium" driver install xcuitest@13.11.1
 
       - name: Download Prebuilt WebDriverAgent
         run: |
@@ -89,27 +89,26 @@ jobs:
           nohup appium > appium.log 2>&1 &
           sleep 10
 
-      - name: Run iPhone Duo tests (${{ matrix.phone-state }})
-        if: matrix.phone-state == 'unfold'
-        id: tests
-        timeout-minutes: 45
-        run: |
-          uv run --no-config pytest tests/web_tests --ignore=tests/web_tests/foldable_sim_test \
-            --platform ios-duo --driver safari --phone-state ${{ matrix.phone-state }} \
-            -m 'not low and not medium' -v --alluredir=allure-report --reruns=2
-        continue-on-error: true
-
-      - name: Run iPhone Duo tests (${{ matrix.phone-state }})
-        if: matrix.phone-state == 'fold'
+      - name: Run iPhone Duo tests (folded)
+        id: tests_folded
         timeout-minutes: 45
         run: |
           uv run --no-config pytest tests/web_tests \
-            --platform ios-duo --driver safari --phone-state ${{ matrix.phone-state }} \
-            -m 'not low and not medium' -v --alluredir=allure-report --reruns=2
+            --platform ios-duo --driver safari --phone-state fold \
+            -m 'not low and not medium' -v --alluredir=allure-report/folded --reruns=2
+        continue-on-error: true
+
+      - name: Run iPhone Duo tests (unfolded)
+        id: tests_unfolded
+        timeout-minutes: 45
+        run: |
+          uv run --no-config pytest tests/web_tests --ignore=tests/web_tests/foldable_sim_test \
+            --platform ios-duo --driver safari --phone-state unfold \
+            -m 'not low and not medium' -v --alluredir=allure-report/unfolded --reruns=2
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)
-        if: ${{ steps.tests.outcome == 'failure' }}
+        if: ${{ steps.tests_folded.outcome == 'failure' || steps.tests_unfolded.outcome == 'failure' }}
         uses: ./.github/actions/teardown
         with:
           browser-name: "safari"

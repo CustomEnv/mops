@@ -64,7 +64,7 @@ jobs:
       - name: Run Playwright ${{ matrix.browser-name }} tests with py${{ matrix.python-version }}
         id: tests
         run: |
-          uv run --no-config pytest tests/web_tests --platform playwright --driver ${{ matrix.browser-name }} --headless -v --alluredir=allure-report --reruns=2
+          uv run --no-config pytest tests/web_tests -n auto --platform playwright --driver ${{ matrix.browser-name }} --headless -v --alluredir=allure-report --reruns=1
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)

@@ -456,16 +456,23 @@ class VisualComparison:
 
     def _get_device_state(self) -> str:
         """
-        Get the foldable device state for the screenshot name.
+        Get the device state for the screenshot name.
 
-        :return: ``_folded`` or ``_unfolded`` for the foldable device, an empty string otherwise
+        :return: ``_folded`` or ``_unfolded`` for the foldable device and ``_rotated`` when the device is rotated
+          from its natural orientation, an empty string otherwise
         """
         mobile = self.driver_wrapper.mobile
+        state = ''
 
-        if not mobile.is_foldable:
-            return ''
+        if mobile.is_foldable:
+            state += '_folded' if mobile.is_folded else '_unfolded'
 
-        return '_folded' if mobile.is_folded else '_unfolded'
+        # Unfolded device is landscape by nature, the other states are portrait by nature
+        natural_landscape = mobile.is_foldable and mobile.is_unfolded
+        if mobile.is_landscape != natural_landscape:
+            state += '_rotated'
+
+        return state
 
     def _get_screenshot_name(self, filename: str = '', test_function_name: str = '', name_suffix: str = '') -> str:
         """

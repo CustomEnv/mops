@@ -53,7 +53,7 @@ jobs:
       - name: Run Selenium Safari tests with py${{ matrix.python-version }}
         id: tests
         run: |
-          uv run --no-config pytest tests/web_tests --platform selenium --driver safari -v --alluredir=allure-report --reruns=2 -m='not low'
+          uv run --no-config pytest tests/web_tests -n auto --platform selenium --driver safari -v --alluredir=allure-report --reruns=2 -m='not low'
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)

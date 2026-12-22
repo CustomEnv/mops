@@ -43,7 +43,7 @@ def test_click_on_covered_button_initial(expected_condition_page, caplog):
         raise AssertionError('Unexpected behaviour. Case not covered')
 
 
-@pytest.mark.medium
+@pytest.mark.low
 def test_click_on_covered_button_positive(expected_condition_page, caplog, platform):
     expected_condition_page.set_min_and_max_wait(3, 3)
 

@@ -67,7 +67,7 @@ jobs:
       - name: Run Selenium ${{ env.BROWSER }} tests with py${{ matrix.python-version }}
         id: tests
         run: |
-          uv run --no-config pytest tests/web_tests --platform selenium --driver ${{ env.BROWSER }} --env remote --headless --reruns 1 -v --alluredir=allure-report
+          uv run --no-config pytest tests/web_tests -n auto --platform selenium --driver ${{ env.BROWSER }} --env remote --headless --reruns 1 -v --alluredir=allure-report
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)
