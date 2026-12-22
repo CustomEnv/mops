@@ -13,6 +13,23 @@ on:
       - '.gitignore'
       - 'mops/__init__.py'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'tests/static_tests/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - 'mops/__init__.py'
+      - '.github/workflows/appium_ios_foldable_tests.yml'
+      - '.github/workflows/appium_ios_tests.yml'
+      - '.github/workflows/manual_update_screenshots.yml'
+      - '.github/workflows/playwright_tests.yml'
+      - '.github/workflows/publish-to-pypi.yml'
+      - '.github/workflows/ruff.yml'
+      - '.github/workflows/selenium_safari_tests.yml'
+      - '.github/workflows/selenium_tests.yml'
+      - '.github/workflows/static_tests.yml'
 
 jobs:
   android-tests:
@@ -29,7 +46,7 @@ jobs:
           #  remove-large-packages: true  # Slow
 
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Environment
         id: setup
@@ -39,13 +56,12 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: '25.2.1'
+          node-version: '26'
 
       - name: Install Appium & UiAutomator2 Driver
         run: |
-          npm install -g npm@11.6.4
-          npm install -g appium@3.1.2
-          appium driver install uiautomator2@6.7.8
+          npm install -g appium@4.1.0 --no-fund --no-audit
+          appium driver install uiautomator2@10.8.8
 
       - name: Start Appium Server in the Background
         run: |
@@ -59,7 +75,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       # https://github.com/ReactiveCircus/android-emulator-runner
-      - uses: reactivecircus/android-emulator-runner@v2.35.0
+      - uses: reactivecircus/android-emulator-runner@v2.38.0
         name: Android Tests
         id: tests
         continue-on-error: true

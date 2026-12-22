@@ -33,7 +33,11 @@ DESKTOP_WINDOW_SIZE = Size(1024, 900)
 def pytest_addoption(parser):
     parser.addoption('--headless', action='store_true', help='Run in headless mode')
     parser.addoption('--driver', default='chrome', help='Browser name')
-    parser.addoption('--platform', default='selenium', help='Platform name')
+    parser.addoption(
+        '--platform',
+        default='selenium',
+        help='Platform name with an optional device profile: ios, ios-duo, android, selenium, playwright',
+    )
     parser.addoption('--gr', action='store_true', help='Generate reference images in visual tests')
     parser.addoption('--sv', action='store_true', help='Generate reference images in visual tests')
     parser.addoption('--hgr', action='store_true', help='Hard generate reference images in visual tests')
@@ -41,6 +45,12 @@ def pytest_addoption(parser):
     parser.addoption('--appium-port', default='4723')
     parser.addoption('--appium-ip', default='127.0.0.1')
     parser.addoption('--env', default='local', choices=['local', 'remote'])
+    parser.addoption(
+        '--phone-state',
+        default='none',
+        choices=['none', 'fold', 'unfold'],
+        help='Foldable device state to keep during the run: fold, unfold or none (the tests decide)',
+    )
 
 
 @pytest.fixture(scope='session')
@@ -50,7 +60,13 @@ def driver_name(request):
 
 @pytest.fixture(scope='session')
 def platform(request):
-    return request.config.getoption('platform').lower()
+    # the device profile (`ios-duo`) is not a platform name, see DriverEntities
+    return request.config.getoption('platform').lower().partition('-')[0]
+
+
+@pytest.fixture(scope='session')
+def platform_device(request):
+    return request.config.getoption('platform').lower().partition('-')[2] or None
 
 
 @pytest.fixture(scope='session')
@@ -106,13 +122,16 @@ def redirect(request):
         dw.get('about:blank', silent=True)
 
 
+def apply_phone_state(driver_wrapper, state: str) -> None:
+    driver_wrapper.mobile.drop_mobile_state('unfolded' if state == 'unfold' else 'folded')
+
+
 @pytest.fixture(autouse=True)
-def drop_state():
+def set_state(request):
+    state = request.config.getoption('phone_state')
+
     for dw in DriverWrapperSessions.all_sessions:
-        dw.mobile.drop_mobile_state()
-    yield
-    for dw in DriverWrapperSessions.all_sessions:
-        dw.mobile.drop_mobile_state()
+        apply_phone_state(dw, state)
 
 
 @pytest.fixture
@@ -125,7 +144,9 @@ def second_driver_wrapper(driver_entities):
 @pytest.fixture(scope='session')
 def driver_wrapper(driver_entities):
     driver = driver_func(driver_entities)
+    apply_phone_state(driver, driver_entities.config.getoption('phone_state'))
     yield driver
+    driver.mobile.drop_mobile_state()
     driver.quit(silent=True)
 
 
@@ -156,7 +177,7 @@ def pytest_collection_modifyitems(items):
     for item in items:
         skip_platform(
             item=item,
-            platform=item.session.config.getoption("--platform"),
+            platform=item.session.config.getoption("--platform").lower().partition('-')[0],
             browser=item.session.config.getoption("--driver")
         )
 

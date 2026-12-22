@@ -42,11 +42,13 @@ package = false
 constraint-dependencies = [
     "greenlet>=3.3.2",
 ]
-dev-dependencies = [
+
+[dependency-groups]
+dev = [
     # Project requirements
-    "Appium-Python-Client==3.1.0",
+    "Appium-Python-Client==6.7.11",
     "playwright==1.58.0",
-    "selenium==4.12.0",
+    "selenium==4.55.0",
 
     # Tests requirements
     "mock==4.0.3",

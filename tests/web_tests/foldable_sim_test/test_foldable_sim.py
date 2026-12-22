@@ -14,6 +14,12 @@ def foldable_session(driver_wrapper):
         pytest.skip('Requires a foldable device session')
 
 
+@pytest.fixture(autouse=True)
+def set_state(driver_wrapper):
+    """The device state is driven by the tests, the ``--phone-state`` option is ignored here."""
+    driver_wrapper.mobile.drop_mobile_state()
+
+
 def test_fold_and_unfold_track_state(driver_wrapper):
     mobile = driver_wrapper.mobile
 
@@ -55,7 +61,7 @@ def test_unfold_changes_screen_size(driver_wrapper):
 
 
 def test_folded_device_cuts_right_and_bottom_bars(driver_wrapper, colored_blocks_page):
-    mobile = driver_wrapper.mobile.fold()
+    mobile = driver_wrapper.mobile
     width, height = driver_wrapper.get_screen_size().width, driver_wrapper.get_screen_size().height
 
     left, top, right, bottom = mobile.page_box(width, height)
@@ -78,7 +84,6 @@ def test_unfolded_device_cuts_top_bar(driver_wrapper, colored_blocks_page):
 def test_screenshot_excludes_native_bars(driver_wrapper, colored_blocks_page):
     mobile = driver_wrapper.mobile
 
-    mobile.fold()
     screen = driver_wrapper.get_screen_size()
     image = driver_wrapper.screenshot_image()
 

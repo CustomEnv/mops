@@ -17,7 +17,7 @@ class AppiumDriver:
         command_exc = f'http://{appium_ip}:{appium_port}'
         is_android = entities.platform == 'android'
 
-        caps = get_android_desired_caps() if is_android else get_ios_desired_caps()
+        caps = get_android_desired_caps() if is_android else get_ios_desired_caps(entities.device)
         caps.update({'browserName': entities.driver_name.title()})
 
         if is_android:
