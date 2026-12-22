@@ -123,10 +123,7 @@ def redirect(request):
 
 
 def apply_phone_state(driver_wrapper, state: str) -> None:
-    driver_wrapper.mobile.drop_mobile_state()
-
-    if state != 'none':
-        getattr(driver_wrapper.mobile, state)()
+    driver_wrapper.mobile.drop_mobile_state('unfolded' if state == 'unfold' else 'folded')
 
 
 @pytest.fixture(autouse=True)

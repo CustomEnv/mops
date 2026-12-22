@@ -11,6 +11,7 @@ from mops.exceptions import DriverWrapperException
 from mops.mixins.capabilities import CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY
 from mops.mixins.native_context import NativeContext, NativeSafari
 from mops.utils.decorators import retry, wait_until
+from mops.utils.logs import autolog
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -22,6 +23,8 @@ if TYPE_CHECKING:
 
 LANDSCAPE: Literal['landscape'] = 'landscape'
 PORTRAIT: Literal['portrait'] = 'portrait'
+FOLDED: Literal['folded'] = 'folded'
+UNFOLDED: Literal['unfolded'] = 'unfolded'
 PORTRAIT_UPSIDE_DOWN: Literal['portrait_upside_down'] = 'portrait_upside_down'
 LANDSCAPE_RIGHT: Literal['landscape_right'] = 'landscape_right'
 
@@ -173,6 +176,7 @@ class MobileAccess:
         :param angle: Hinge angle to set, ``0`` folds the device.
         :return: :obj:`.MobileAccess` - The current instance.
         """
+        autolog(f'Fold the device: angle={angle}')
         return self._set_hinge_angle(angle, folded=True)
 
     def unfold(self, angle: int = UNFOLD_ANGLE) -> MobileAccess:
@@ -182,6 +186,7 @@ class MobileAccess:
         :param angle: Hinge angle to set, ``180`` unfolds the device.
         :return: :obj:`.MobileAccess` - The current instance.
         """
+        autolog(f'Unfold the device: angle={angle}')
         return self._set_hinge_angle(angle, folded=False)
 
     def rotate(
@@ -203,6 +208,7 @@ class MobileAccess:
         :return: :obj:`.MobileAccess` - The current instance.
         """
         orientation = orientation or (LANDSCAPE if self.is_portrait else PORTRAIT)
+        autolog(f'Rotate the device: orientation={orientation}')
 
         if orientation not in WDA_ORIENTATIONS:
             msg = f'Unsupported orientation "{orientation}": use one of {", ".join(WDA_ORIENTATIONS)}'
@@ -242,20 +248,27 @@ class MobileAccess:
 
         return orientation
 
-    def drop_mobile_state(self) -> None:
+    def drop_mobile_state(self, state: str = FOLDED) -> None:
         """
-        Reset a foldable device to the default state: folded and portrait.
+        Reset a foldable device to the given state.
 
+        The device is folded and rotated to the portrait orientation for the ``'folded'`` state.
+        The device is unfolded and rotated to the landscape orientation for the ``'unfolded'`` state.
+
+        :param state: Desired device state: ``'folded'`` or ``'unfolded'``.
         :return: None
         """
         if not self.is_foldable:
             return
 
-        if self._get_hinge_angle() > self.FOLD_ANGLE:
-            self.fold()
+        autolog(f'Reset the device state: state={state}')
+        is_folded = state == FOLDED
+        if (self._get_hinge_angle() <= self.FOLD_ANGLE) != is_folded:
+            (self.fold if is_folded else self.unfold)()
 
-        if self._is_landscape():
-            self.rotate(PORTRAIT)
+        orientation = PORTRAIT if is_folded else LANDSCAPE
+        if self._is_landscape() != (not is_folded):
+            self.rotate(orientation)
 
     @retry((WebDriverException,))
     def _is_landscape(self) -> bool:

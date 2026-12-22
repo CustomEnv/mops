@@ -146,7 +146,7 @@ class NativeSafari:
 
         if self.ios_version >= self._IOS_VERSION_27:
             self.bottom_bar.locator = self.ios_27_bottom_bar_locator
-        if self.ios_version >= self._IOS_VERSION_26:
+        elif self.ios_version >= self._IOS_VERSION_26:
             self.bottom_bar.locator = self.ios_26_bottom_bar_locator
         elif self.ios_version >= self._IOS_VERSION_18_2:
             self.bottom_bar.locator = self.ios_18_bottom_bar_locator

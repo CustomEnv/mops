@@ -169,10 +169,16 @@ class VisualComparison:
         :return: :class:`VisualComparison`
         """
         if self.skip_screenshot_comparison:
+            autolog('Screenshot comparison skipped')
             return self
 
-        remove = remove or []
-        screenshot_params = {'remove': remove, 'fill_background': fill_background, 'cut_box': cut_box}
+        autolog('Screenshot comparison started')
+
+        screenshot_params = {
+            'remove': remove or [],
+            'fill_background': fill_background,
+            'cut_box': cut_box,
+        }
 
         self.screenshot_name = self._get_screenshot_name(filename, test_name, name_suffix)
 
@@ -204,24 +210,28 @@ class VisualComparison:
             return self
 
         attempts = max(int(self.capture.retries), 0) + 1
+
         for attempt in range(1, attempts + 1):
             if attempt > 1:
+                autolog(f'Retry the screenshot comparison ({attempt} of {attempts}): "{self.screenshot_name}"')
                 time.sleep(self.capture.retry_delay)
 
             self._save_screenshot(output_file, **screenshot_params)
+
             try:
                 self._assert_same_images(output_file, reference_file, diff_file, threshold)
-                for file_path in (output_file, diff_file):
-                    Path(file_path).unlink(missing_ok=True)
-                break
             except AssertionError:
                 if attempt < attempts:
                     continue
-                if self.soft_visual_reference_generation:
-                    Path(reference_file).unlink(missing_ok=True)
-                    shutil.move(output_file, reference_file)
-                else:
+                if not self.soft_visual_reference_generation:
                     raise
+
+                shutil.move(output_file, reference_file)
+                break
+
+            for file_path in (output_file, diff_file):
+                Path(file_path).unlink(missing_ok=True)
+            break
 
         return self
 
