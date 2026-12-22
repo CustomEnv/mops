@@ -7,6 +7,7 @@ hidden:
 
 dw_interface
 dws_interface
+mobile_access
 ```
 
 ## Overview
@@ -36,3 +37,4 @@ experience for managing driver sessions, performing operations, and handling cro
 This section covers features and behaviour of `DriverWrapper` class detail:
 - {doc}`DriverWrapper Interface <./dw_interface>`
 - {doc}`DriverWrapperSessions Interface <./dws_interface>`
+- {doc}`Mobile Access <./mobile_access>` — the foldable device actions and the native Safari controls

@@ -2,6 +2,27 @@
 
 <br>
 
+### 3.6.0
+
+*Release date: 2026-12-21*
+
+#### Added
+- Foldable device (iPhone Duo simulator) support: `DriverWrapper.mobile` accessor (`MobileAccess`)
+- `DriverWrapper.mobile.rotate` without arguments flips the device orientation
+- `mops:isDeviceFoldable` capability to mark a foldable device session
+- Screenshot name includes the foldable device state (`folded` / `unfolded`)
+- `DriverWrapper.caps` property with the driver capabilities (emulated from the browser for Playwright)
+- `DriverWrapper.get_screen_size` on iOS reads the native display size, so it follows the foldable device state
+- Pixelmatch comparison engine 
+
+#### Changed
+- `NativeSafari` moved from `MobileDriver` to `MobileAccess`
+
+#### Fixed
+- `NativeContext` native bars detection for iPad / iPhone / foldable devices
+
+---
+
 ### 3.5.4
 
 *Release date: 2026-07-25*

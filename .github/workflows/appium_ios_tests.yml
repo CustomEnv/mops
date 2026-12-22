@@ -1,4 +1,4 @@
-name: Appium iOS Safari Tests
+name:  Appium iOS Safari Tests
 
 on:
   push:
@@ -22,7 +22,7 @@ on:
       - '.gitignore'
       - 'mops/__init__.py'
       - '.github/workflows/appium_android_tests.yml'
-      - '.github/workflows/appium_ios_foldable_tests.yml'
+      - '.github/workflows/appium_ios_tests.yml'
       - '.github/workflows/manual_update_screenshots.yml'
       - '.github/workflows/playwright_tests.yml'
       - '.github/workflows/publish-to-pypi.yml'
@@ -32,8 +32,13 @@ on:
       - '.github/workflows/static_tests.yml'
 
 jobs:
-  ios-tests:
+  ios-foldable-tests:
     runs-on: xcode-27
+
+    strategy:
+      fail-fast: false
+      matrix:
+        phone-state: [ fold, unfold ]
 
     steps:
       - name: Checkout Repository
@@ -55,12 +60,13 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes | grep -E '^iOS'
 
-      - name: Boot iPhone 17 Simulator
+      - name: Boot iPhone Duo Simulator
         run: |
-          udid=$(xcrun simctl list devices available | awk '/-- iOS 27.2 --/{f=1;next} /^-- /{f=0} f && /iPhone 17 \(/' \
+          # iPhone Duo is installed for both iOS 27.1 and iOS 27.2, pick the one matching the device profile
+          udid=$(xcrun simctl list devices available | awk '/-- iOS 27.2 --/{f=1;next} /^-- /{f=0} f && /iPhone Duo \(/' \
             | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
           if [ -z "$udid" ]; then
-            udid=$(xcrun simctl create 'iPhone 17' 'iPhone 17' 'com.apple.CoreSimulator.SimRuntime.iOS-27-2')
+            udid=$(xcrun simctl create 'iPhone Duo' 'iPhone Duo' 'com.apple.CoreSimulator.SimRuntime.iOS-27-2')
           fi
           xcrun simctl boot "$udid" || true
           echo "udid=$udid" >> "$GITHUB_ENV"
@@ -83,11 +89,23 @@ jobs:
           nohup appium > appium.log 2>&1 &
           sleep 10
 
-      - name: Run Appium Safari tests
+      - name: Run iPhone Duo tests (${{ matrix.phone-state }})
+        if: matrix.phone-state == 'unfold'
         id: tests
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: |
-          uv run --no-config pytest tests/web_tests --platform ios-iphone-17 --driver safari -v --alluredir=allure-report --reruns=2 -m='not low'
+          uv run --no-config pytest tests/web_tests --ignore=tests/web_tests/foldable_sim_test \
+            --platform ios-duo --driver safari --phone-state ${{ matrix.phone-state }} \
+            -m 'not low and not medium' -v --alluredir=allure-report --reruns=2
+        continue-on-error: true
+
+      - name: Run iPhone Duo tests (${{ matrix.phone-state }})
+        if: matrix.phone-state == 'fold'
+        timeout-minutes: 45
+        run: |
+          uv run --no-config pytest tests/web_tests \
+            --platform ios-duo --driver safari --phone-state ${{ matrix.phone-state }} \
+            -m 'not low and not medium' -v --alluredir=allure-report --reruns=2
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)

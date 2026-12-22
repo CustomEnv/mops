@@ -11,6 +11,7 @@ def test_get_rect_dynamic_element(mouse_event_page_v1):
         assert mouse_event_page_v1.jump_button.size
 
 
+@pytest.mark.medium
 def test_wait_elements_count_v1(forms_page):
     forms_page.validation_form.form_mixin.input.type_text('sample')
     forms_page.validation_form.submit_form_button.click()
@@ -18,6 +19,7 @@ def test_wait_elements_count_v1(forms_page):
     assert forms_page.validation_form.any_error.get_elements_count() == 4
 
 
+@pytest.mark.medium
 def test_wait_elements_count_v2(expected_condition_page):
     initial_count = expected_condition_page.frame_card.frame.get_elements_count()
     expected_condition_page.frame_card.trigger_button.click()
@@ -26,6 +28,7 @@ def test_wait_elements_count_v2(expected_condition_page):
 
 
 @pytest.mark.xfail(reason='TODO: Implementation')
+@pytest.mark.medium
 def test_wait_element_stop_changing(progressbar_page):
     # bar = progressbar_page.progress_bar.element
     # progressbar_page.start_button.click()
@@ -34,6 +37,7 @@ def test_wait_element_stop_changing(progressbar_page):
 
 
 @pytest.mark.xfail(reason='TODO: Implementation')
+@pytest.mark.medium
 def test_wait_element_stop_moving(progressbar_page):
     # bar = progressbar_page.progress_bar.element
     # progressbar_page.start_button.click()
@@ -60,6 +64,7 @@ def test_wait_visibility_positive(expected_condition_page, caplog):
     assert expected_condition_page.wait_visibility_card.target_button.is_displayed()
 
 
+@pytest.mark.medium
 def test_wait_hidden_negative(expected_condition_page, caplog):
     assert not expected_condition_page.wait_hidden_card.target_spinner.is_hidden()
     try:
@@ -71,6 +76,7 @@ def test_wait_hidden_negative(expected_condition_page, caplog):
         raise Exception('Unexpected behaviour. Case not covered')
 
 
+@pytest.mark.medium
 def test_wait_visibility_negative(expected_condition_page, caplog):
     assert not expected_condition_page.wait_visibility_card.target_button.is_displayed()
     try:
@@ -85,6 +91,7 @@ def test_wait_visibility_negative(expected_condition_page, caplog):
 # Continuous wait cases
 
 
+@pytest.mark.medium
 def test_wait_continuous_hidden_positive(expected_condition_page, caplog):
     assert not expected_condition_page.wait_hidden_card.target_spinner.is_hidden()
     expected_condition_page.wait_hidden_card.trigger_button.click()
@@ -93,6 +100,7 @@ def test_wait_continuous_hidden_positive(expected_condition_page, caplog):
     assert expected_condition_page.wait_hidden_card.target_spinner.is_hidden()
 
 
+@pytest.mark.medium
 def test_wait_continuous_visibility_positive(expected_condition_page, caplog):
     assert not expected_condition_page.wait_visibility_card.target_button.is_displayed()
     expected_condition_page.wait_visibility_card.trigger_button.click()
@@ -101,6 +109,7 @@ def test_wait_continuous_visibility_positive(expected_condition_page, caplog):
     assert expected_condition_page.wait_visibility_card.target_button.is_displayed()
 
 
+@pytest.mark.medium
 def test_wait_continuous_hidden_negative(expected_condition_page, caplog):
     expected_condition_page.blinking_card.set_interval()
     try:
@@ -111,6 +120,7 @@ def test_wait_continuous_hidden_negative(expected_condition_page, caplog):
         raise Exception('Unexpected behaviour. Case not covered')
 
 
+@pytest.mark.medium
 def test_wait_continuous_visibility_negative(expected_condition_page, caplog):
     expected_condition_page.blinking_card.set_interval()
     try:

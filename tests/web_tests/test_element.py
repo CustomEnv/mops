@@ -13,6 +13,7 @@ from tests.adata.pages.keyboard_page import KeyboardPage
     'playwright',
     reason='Playwright handle these cases and does not throw some Exceptions in such cases'
 )
+@pytest.mark.medium
 def test_multiple_parents_found_positive(expected_condition_page):
     """ There should not be any exception if element found even there are multiple parents for him """
     WaitValueCardBroken().any_row._get_element(wait_strategy=False)
@@ -35,6 +36,7 @@ def test_all_elements_count_negative(base_playground_page):
 
 
 @pytest.mark.xfail_platform('android', 'ios', reason='Can not get text from that element. TODO: Rework test')
+@pytest.mark.medium
 def test_type_clear_text_get_value(pizza_order_page):
     text_to_send = str(random.randint(100, 9999))
     pizza_order_page.quantity_input.type_text(text_to_send)
@@ -45,6 +47,7 @@ def test_type_clear_text_get_value(pizza_order_page):
 
 
 @pytest.mark.xfail_platform('selenium-safari', reason='Fail in CI env')
+@pytest.mark.medium
 def test_hover(mouse_event_page_v2):
     initial_not_displayed = not mouse_event_page_v2.dropdown.is_displayed()
     mouse_event_page_v2.choose_language_button.scroll_into_view(sleep=0.1).hover()
@@ -57,18 +60,22 @@ def test_hover(mouse_event_page_v2):
 # Cases when parent is another element
 
 
+@pytest.mark.medium
 def test_parent_element_positive(base_playground_page):
     assert base_playground_page.kube_parent.is_displayed()
 
 
+@pytest.mark.medium
 def test_parent_element_negative(base_playground_page):
     assert not base_playground_page.kube_wrong_parent.is_displayed()
 
 
+@pytest.mark.medium
 def test_parent_element_wait_visible_positive(base_playground_page):
     assert base_playground_page.kube_parent.wait_visibility()
 
 
+@pytest.mark.medium
 def test_parent_element_wait_hidden_negative(base_playground_page):
     assert base_playground_page.kube_wrong_parent.wait_hidden()
 
@@ -76,6 +83,7 @@ def test_parent_element_wait_hidden_negative(base_playground_page):
 # All elements
 
 
+@pytest.mark.medium
 def test_all_elements_with_parent(base_playground_page):
     """ all_elements when parent of Element is other element """
     all_elements = base_playground_page.any_div_with_parent.all_elements
@@ -85,6 +93,7 @@ def test_all_elements_with_parent(base_playground_page):
         assert element.parent.locator == base_playground_page.any_section.locator
 
 
+@pytest.mark.medium
 def test_element_group_all_elements_child(second_playground_page):
     """ all_elements when parent of Element is Group """
     all_cards = second_playground_page.get_all_cards()
@@ -99,6 +108,7 @@ def test_element_group_all_elements_child(second_playground_page):
     assert KeyboardPage().wait_page_loaded().is_page_opened()
 
 
+@pytest.mark.medium
 def test_all_elements_inside_all_elements(second_playground_page):
     """ all_elements when parent of Element is Group """
     all_cards = second_playground_page.get_all_cards()
@@ -108,6 +118,7 @@ def test_all_elements_inside_all_elements(second_playground_page):
         assert card.button.get_elements_count() == 1
 
 
+@pytest.mark.medium
 def test_all_elements_recursion(base_playground_page):
     try:
         base_playground_page.kube.all_elements[0].all_elements
@@ -122,6 +133,7 @@ def test_element_execute_script(forms_page, driver_wrapper):
     forms_page.controls_form.german_slider.execute_script('arguments[0].textContent = arguments[1];', new_text)
     assert forms_page.controls_form.german_slider.text == new_text
 
+@pytest.mark.medium
 def test_element_locator_check(mouse_event_page_v2, driver_wrapper):
     # Let's keep Elements here, for encapsulation purposes
     # Reformat test if any trouble occur

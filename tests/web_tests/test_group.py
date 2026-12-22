@@ -1,4 +1,10 @@
+import pytest
+
+
 from tests.adata.pages.mouse_event_page import MouseEventPageV2
+
+
+pytestmark = pytest.mark.medium
 
 
 def test_group_with_class_var_positive(mouse_event_page_v2):

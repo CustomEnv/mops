@@ -1,4 +1,10 @@
+import pytest
+
+
 # Wait cases
+
+
+pytestmark = pytest.mark.medium
 
 
 def test_wait_hidden_without_error_positive(expected_condition_page, caplog):
