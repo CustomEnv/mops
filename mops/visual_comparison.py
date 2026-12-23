@@ -209,7 +209,8 @@ class VisualComparison:
         if self.visual_reference_generation and not self.soft_visual_reference_generation:
             return self
 
-        attempts = max(int(self.capture.retries), 0) + 1
+        # Soft reference generation replaces the reference on a mismatch, so there is nothing to retry
+        attempts = 1 if self.soft_visual_reference_generation else max(int(self.capture.retries), 0) + 1
 
         for attempt in range(1, attempts + 1):
             if attempt > 1:

@@ -4,7 +4,7 @@
 
 ### 3.6.0
 
-*Release date: 2026-12-21*
+*Release date: 2026-12-23*
 
 #### Added
 - Foldable device (iPhone Duo simulator) support: `DriverWrapper.mobile` accessor (`MobileAccess`)
