@@ -53,9 +53,9 @@ VisualComparison.ssim.threshold = 0.1
 VisualComparison.ssim.dynamic_threshold_factor = 0
 
 # pixelmatch engine settings
-VisualComparison.pixelmatch.threshold = 0.2  # per-pixel color delta tolerance (0-1)
+VisualComparison.pixelmatch.threshold = 20  # per-pixel color delta tolerance, percents (0-100)
 VisualComparison.pixelmatch.max_diff_pixels = 100  # budget: how many pixels may differ
-VisualComparison.pixelmatch.max_diff_pixel_ratio = 0.001  # budget as a share (strictest one wins)
+VisualComparison.pixelmatch.max_diff_pixel_percent = 0.1  # budget as a share, percents (strictest one wins)
 VisualComparison.pixelmatch.include_antialiasing = False  # anti-aliasing pixels are not a difference
 
 # capture settings, work for both engines
@@ -67,7 +67,7 @@ VisualComparison.capture.retry_delay = 0.25  # delay before each extra screensho
 What the engine does:
 
 - **Per-pixel perceptual color delta** (YIQ) — the same model as `pixelmatch`, so `pixelmatch.threshold`
-  has the same meaning Playwright's `threshold` has;
+  means 20% of the maximum per-pixel color delta;
 - **Anti-aliasing detection** — a pixel that is a blend between its neighbours is ignored, unless
   `pixelmatch.include_antialiasing` is set. This is what removes most of the font rendering flakiness;
 - **Pixel budget** — the comparison fails only when more pixels differ than `pixelmatch.max_diff_pixels` /

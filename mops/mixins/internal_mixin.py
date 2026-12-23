@@ -75,8 +75,7 @@ class InternalMixin:
                     continue
                 injected = _injected_class_attrs.get(base, {})
                 protected.update(
-                    name for name, value in base.__dict__.items()
-                    if name not in injected or value is not injected[name]
+                    name for name, value in base.__dict__.items() if name not in injected or value is not injected[name]
                 )
             current_obj_cls._framework_attrs = frozenset(protected)
 

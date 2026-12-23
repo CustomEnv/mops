@@ -38,8 +38,8 @@ class TestCompareImages:
         actual = reference.copy()
         actual[2, 2] = 202
 
-        assert compare_images(reference, actual, threshold=0.2).diff_pixels == 0
-        assert compare_images(reference, actual, threshold=0.0).diff_pixels == 1
+        assert compare_images(reference, actual, threshold=20).diff_pixels == 0
+        assert compare_images(reference, actual, threshold=0).diff_pixels == 1
 
     def test_antialiasing_is_ignored_by_default(self):
         reference = _image(width=8, height=8)

@@ -20,6 +20,7 @@
 
 #### Fixed
 - `NativeContext` native bars detection for iPad / iPhone / foldable devices
+- Methods injected by a closed session no longer override the next driver methods
 
 ---
 

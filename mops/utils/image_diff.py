@@ -45,7 +45,7 @@ class ImageDiffResult:
 def compare_images(
     reference: np.ndarray,
     actual: np.ndarray,
-    threshold: float = 0.2,
+    threshold: float = 20,
     include_antialiasing: bool = False,
 ) -> ImageDiffResult:
     """
@@ -59,7 +59,7 @@ def compare_images(
 
     :param reference: Reference image, BGR (like ``cv2.imread`` returns it).
     :param actual: Actual image, BGR, the same size as the reference one.
-    :param threshold: Per-pixel color delta tolerance, from ``0`` to ``1``.
+    :param threshold: Per-pixel color delta tolerance, in percents, from ``0`` to ``100``.
       ``0`` means every changed pixel is a difference, bigger values tolerate more.
     :param include_antialiasing: Count anti-aliasing pixels as differences.
     :return: :class:`.ImageDiffResult` with the differing pixels mask.
@@ -67,7 +67,8 @@ def compare_images(
     reference_yiq = _to_yiq(reference)
     actual_yiq = _to_yiq(actual)
 
-    max_delta = _MAX_YIQ_DELTA * threshold * threshold
+    tolerance = threshold / 100
+    max_delta = _MAX_YIQ_DELTA * tolerance * tolerance
     delta = (
         0.5053 * (reference_yiq[0] - actual_yiq[0]) ** 2
         + 0.299 * (reference_yiq[1] - actual_yiq[1]) ** 2

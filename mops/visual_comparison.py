@@ -442,14 +442,14 @@ class VisualComparison:
         budgets = []
         if self.pixelmatch.max_diff_pixels is not None:
             budgets.append(int(self.pixelmatch.max_diff_pixels))
-        if self.pixelmatch.max_diff_pixel_ratio is not None:
-            budgets.append(int(result.total_pixels * self.pixelmatch.max_diff_pixel_ratio))
+        if self.pixelmatch.max_diff_pixel_percent is not None:
+            budgets.append(int(result.total_pixels * self.pixelmatch.max_diff_pixel_percent / 100))
         allowed_pixels = min(budgets) if budgets else 0
 
         details = (
             f'\nDiff pixels: {result.diff_pixels} of {result.total_pixels} ({result.diff_ratio * 100:.3f}%);'
             f'\nAllowed diff pixels: {allowed_pixels};'
-            f'\nPixel threshold is: {self.pixelmatch.threshold}'
+            f'\nPixel threshold is: {self.pixelmatch.threshold}%'
         )
         diff_image = render_diff_image(output_image, result, diff_color=self.diff_color_scheme)
         return result.diff_pixels > allowed_pixels, diff_image, details

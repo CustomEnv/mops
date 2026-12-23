@@ -53,18 +53,18 @@ class TestPixelmatchEngine:
         reference, _, actual_changed, diff_file = images
 
         # 0.02 * 576 = 11 allowed pixels
-        monkeypatch.setattr(VisualComparison.pixelmatch, 'max_diff_pixel_ratio', 0.02)
+        monkeypatch.setattr(VisualComparison.pixelmatch, 'max_diff_pixel_percent', 2)
         comparison._assert_same_images(actual_changed, reference, diff_file, None)
 
         # 0.01 * 576 = 5 allowed pixels
-        monkeypatch.setattr(VisualComparison.pixelmatch, 'max_diff_pixel_ratio', 0.01)
+        monkeypatch.setattr(VisualComparison.pixelmatch, 'max_diff_pixel_percent', 1)
         with pytest.raises(AssertionError, match='Diff pixels: 9'):
             comparison._assert_same_images(actual_changed, reference, diff_file, None)
 
     def test_strictest_budget_wins(self, comparison, images, monkeypatch):
         monkeypatch.setattr(VisualComparison, 'comparison_engine', 'pixelmatch')
         monkeypatch.setattr(VisualComparison.pixelmatch, 'max_diff_pixels', 100)
-        monkeypatch.setattr(VisualComparison.pixelmatch, 'max_diff_pixel_ratio', 0.001)
+        monkeypatch.setattr(VisualComparison.pixelmatch, 'max_diff_pixel_percent', 0.1)
         reference, _, actual_changed, diff_file = images
 
         with pytest.raises(AssertionError):
@@ -73,7 +73,7 @@ class TestPixelmatchEngine:
     def test_error_message_has_ratio_and_budget(self, comparison, images, monkeypatch):
         monkeypatch.setattr(VisualComparison, 'comparison_engine', 'pixelmatch')
         monkeypatch.setattr(VisualComparison.pixelmatch, 'max_diff_pixels', 0)
-        monkeypatch.setattr(VisualComparison.pixelmatch, 'threshold', 0.2)
+        monkeypatch.setattr(VisualComparison.pixelmatch, 'threshold', 20)
         reference, _, actual_changed, diff_file = images
 
         with pytest.raises(AssertionError) as exc:
@@ -82,7 +82,7 @@ class TestPixelmatchEngine:
         message = str(exc.value)
         assert 'Diff pixels: 9 of 576' in message
         assert 'Allowed diff pixels: 0' in message
-        assert 'Pixel threshold is: 0.2' in message
+        assert 'Pixel threshold is: 20%' in message
 
 
 class TestEngineSelection:
