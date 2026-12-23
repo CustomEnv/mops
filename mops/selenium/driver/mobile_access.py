@@ -97,6 +97,16 @@ class MobileAccess:
         """:return: :obj:`bool` - :obj:`True` when the device is in the landscape orientation."""
         return self.state.orientation in (LANDSCAPE, LANDSCAPE_RIGHT)
 
+    @property
+    def is_rotated(self) -> bool:
+        """
+        :return: :obj:`bool` - :obj:`True` when the device is oriented not naturally.
+
+        The unfolded foldable device is landscape by nature, the other ones are portrait by nature.
+        """
+        natural_landscape = self.is_foldable and self.is_unfolded
+        return self.is_landscape != natural_landscape
+
     @cached_property
     def native_safari(self) -> NativeSafari:
         """

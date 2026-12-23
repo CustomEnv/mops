@@ -467,9 +467,7 @@ class VisualComparison:
         if mobile.is_foldable:
             state += '_folded' if mobile.is_folded else '_unfolded'
 
-        # Unfolded device is landscape by nature, the other states are portrait by nature
-        natural_landscape = mobile.is_foldable and mobile.is_unfolded
-        if mobile.is_landscape != natural_landscape:
+        if mobile.is_rotated:
             state += '_rotated'
 
         return state

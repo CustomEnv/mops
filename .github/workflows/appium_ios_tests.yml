@@ -66,15 +66,10 @@ jobs:
           xcrun simctl boot "$udid" || true
           echo "udid=$udid" >> "$GITHUB_ENV"
 
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 10
-
-      - name: Install Appium Driver
+      - name: Install Appium & XCUITest Driver
         run: |
-          pnpm --dir "${RUNNER_TEMP}/appium" add appium@4.1.0
-          echo "${RUNNER_TEMP}/appium/node_modules/.bin" >> "$GITHUB_PATH"
-          "${RUNNER_TEMP}/appium/node_modules/.bin/appium" driver install xcuitest@13.11.1
+          npm install -g appium@4.1.0 --no-fund --no-audit
+          appium driver install xcuitest@13.11.1
 
       - name: Download Prebuilt WebDriverAgent
         run: |

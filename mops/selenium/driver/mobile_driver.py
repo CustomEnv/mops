@@ -188,6 +188,9 @@ class MobileDriver(CoreDriver):
 
         if self.is_ios and not screenshot_base:
             if not self.page_box or self.mobile.is_foldable:
+                # In the rotated state the screenshot is taken upside down
+                if self.mobile.is_unfolded and self.mobile.is_rotated:
+                    image = image.rotate(180)
                 self.page_box = self.mobile.page_box(*image.size)
 
             image = image.crop(self.page_box)
