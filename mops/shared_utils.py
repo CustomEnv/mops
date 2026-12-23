@@ -8,6 +8,26 @@ from typing import Any
 from PIL import Image
 
 
+def resize_image_old_flow(image: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """
+    Resize the image with the previous resampling order: horizontally first, then vertically.
+
+    Pillow 13 resamples vertically first when the height is reduced more than twice the width is,
+    so the tall images are resized slightly differently: this function keeps the previous result.
+
+    :param image: Image to resize.
+    :param size: Target (width, height).
+    :return: :class:`PIL.Image.Image` - The resized image.
+    """
+    height_diff = image.height - size[1]
+    width_diff = image.width - size[0]
+
+    if height_diff > 0 and height_diff > width_diff * 2:
+        image = image.resize((size[0], image.height), Image.Resampling.LANCZOS)
+
+    return image.resize(size, Image.Resampling.LANCZOS)
+
+
 def _scaled_screenshot(screenshot_binary: bytes, width: int) -> Image:
     """
     Get scaled screenshot to fit driver window / element size
@@ -21,7 +41,7 @@ def _scaled_screenshot(screenshot_binary: bytes, width: int) -> Image:
 
     if scale != 1:
         new_image_size = (int(img_binary.size[0] / scale), int(img_binary.size[1] / scale))
-        img_binary = img_binary.resize(new_image_size, Image.Resampling.LANCZOS)
+        img_binary = resize_image_old_flow(img_binary, new_image_size)
 
     return img_binary
 
@@ -34,7 +54,7 @@ def get_image(screenshot_binary: bytes) -> Image.Image:
 def rescale_image(screenshot_binary: bytes, scale: int = 3, img_format: str = 'JPEG') -> bytes:
     """Rescale the given screenshot binary by the given scale factor and return new bytes."""
     img = get_image(screenshot_binary)
-    img = img.resize((img.width // scale, img.height // scale), Image.Resampling.LANCZOS)
+    img = resize_image_old_flow(img, (img.width // scale, img.height // scale))
 
     return save_image(img, img_format)
 
@@ -45,7 +65,7 @@ def resize_image(image1: str, image2: str, img_format: str = 'JPEG') -> bytes:
     img2 = Image.open(image2)
 
     width, height = img2.size
-    img1 = img1.resize((width, height), Image.Resampling.LANCZOS)
+    img1 = resize_image_old_flow(img1, (width, height))
 
     return save_image(img1, img_format)
 
