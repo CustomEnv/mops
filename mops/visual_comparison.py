@@ -10,7 +10,7 @@ import re
 import shutil
 from string import punctuation
 import time
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 from urllib.parse import urljoin
 
 from mops.mixins.capabilities import CUSTOM_DEVICE_NAME_CAPABILITY
@@ -25,9 +25,16 @@ from skimage._shared.utils import check_shape_equality
 from skimage.metrics import structural_similarity
 
 from mops.exceptions import DriverWrapperException, TimeoutException
-from mops.js_scripts import add_element_over_js, delete_element_over_js
+from mops.js_scripts import (
+    add_element_over_js,
+    delete_element_over_js,
+    freeze_animations_js,
+    unfreeze_animations_js,
+)
 from mops.mixins.internal_mixin import get_element_info
 from mops.mixins.objects.size import Size
+from mops.mixins.objects.visual_comparison_settings import CaptureSettings, PixelmatchSettings, SsimSettings
+from mops.utils.image_diff import compare_images, render_diff_image
 from mops.utils.logs import autolog
 
 if TYPE_CHECKING:
@@ -75,11 +82,23 @@ class VisualComparison:
     always_hide: ClassVar[list[Element]] = []
     """Always hide before screenshot"""
 
-    default_threshold: int | float = 0
-    """The default threshold for image comparison."""
+    comparison_engine: Literal['ssim', 'pixelmatch'] = 'ssim'
+    """Image comparison engine: ``'ssim'`` (whole image metric) or ``'pixelmatch'`` (per-pixel diff).
 
-    dynamic_threshold_factor: int = 0
-    """A factor for dynamically calculating the threshold based on image size."""
+    ``'pixelmatch'`` works like Playwright does: a perceptual (YIQ) per-pixel color delta, anti-aliasing
+    detection and a budget of allowed differing pixels. It is predictable for localized changes
+    (which a whole image metric averages out) and is not triggered by font anti-aliasing and other
+    rendering noise. Tune it via :obj:`pixelmatch`.
+    """
+
+    ssim: SsimSettings = SsimSettings()
+    """Settings of the ``'ssim'`` comparison engine."""
+
+    pixelmatch: PixelmatchSettings = PixelmatchSettings()
+    """Settings of the ``'pixelmatch'`` comparison engine."""
+
+    capture: CaptureSettings = CaptureSettings()
+    """Settings of the screenshot capturing: animations, retries."""
 
     diff_color_scheme: tuple = (0, 255, 0)
     """The color scheme used for highlighting differences in images."""
@@ -91,7 +110,7 @@ class VisualComparison:
         self.element_wrapper = element
         self.screenshot_name = 'default'
 
-        if self.dynamic_threshold_factor and self.default_threshold:
+        if self.ssim.dynamic_threshold_factor and self.ssim.threshold:
             msg = 'Provide only one argument for threshold of visual comparison'
             raise DriverWrapperException(msg)
 
@@ -150,10 +169,16 @@ class VisualComparison:
         :return: :class:`VisualComparison`
         """
         if self.skip_screenshot_comparison:
+            autolog('Screenshot comparison skipped')
             return self
 
-        remove = remove or []
-        screenshot_params = {'remove': remove, 'fill_background': fill_background, 'cut_box': cut_box}
+        autolog('Screenshot comparison started')
+
+        screenshot_params = {
+            'remove': remove or [],
+            'fill_background': fill_background,
+            'cut_box': cut_box,
+        }
 
         self.screenshot_name = self._get_screenshot_name(filename, test_name, name_suffix)
 
@@ -184,18 +209,30 @@ class VisualComparison:
         if self.visual_reference_generation and not self.soft_visual_reference_generation:
             return self
 
-        self._save_screenshot(output_file, **screenshot_params)
+        # Soft reference generation replaces the reference on a mismatch, so there is nothing to retry
+        attempts = 1 if self.soft_visual_reference_generation else max(int(self.capture.retries), 0) + 1
 
-        try:
-            self._assert_same_images(output_file, reference_file, diff_file, threshold)
+        for attempt in range(1, attempts + 1):
+            if attempt > 1:
+                autolog(f'Retry the screenshot comparison ({attempt} of {attempts}): "{self.screenshot_name}"')
+                time.sleep(self.capture.retry_delay)
+
+            self._save_screenshot(output_file, **screenshot_params)
+
+            try:
+                self._assert_same_images(output_file, reference_file, diff_file, threshold)
+            except AssertionError:
+                if attempt < attempts:
+                    continue
+                if not self.soft_visual_reference_generation:
+                    raise
+
+                shutil.move(output_file, reference_file)
+                break
+
             for file_path in (output_file, diff_file):
                 Path(file_path).unlink(missing_ok=True)
-        except AssertionError:
-            if self.soft_visual_reference_generation:
-                Path(reference_file).unlink(missing_ok=True)
-                shutil.move(output_file, reference_file)
-            else:
-                raise
+            break
 
         return self
 
@@ -208,7 +245,7 @@ class VisualComparison:
         :param dynamic_threshold_factor: use provided threshold factor
         :return: tuple of calculated threshold and additional data
         """
-        factor = VisualComparison.dynamic_threshold_factor or dynamic_threshold_factor
+        factor = VisualComparison.ssim.dynamic_threshold_factor or dynamic_threshold_factor
         img = Image.open(file)
         width, height = img.size
         pixels_grid = height * width
@@ -232,16 +269,35 @@ class VisualComparison:
         if fill_background or remove:
             time.sleep(0.1)
 
-        desired_obj = self.element_wrapper or self.driver_wrapper.anchor or self.driver_wrapper
-        image = desired_obj.screenshot_image()
+        if self.capture.disable_animations:
+            self._freeze_animations(enable=True)
 
-        if cut_box:
-            image_size = Size(*image.size)
-            image = image.crop(astuple(cut_box.get_image_cut_box(image_size)))
+        try:
+            desired_obj = self.element_wrapper or self.driver_wrapper.anchor or self.driver_wrapper
+            image = desired_obj.screenshot_image()
 
-        desired_obj.save_screenshot(screenshot_name, screenshot_base=image)
+            if cut_box:
+                image_size = Size(*image.size)
+                image = image.crop(astuple(cut_box.get_image_cut_box(image_size)))
 
-        self._remove_dummy_elements()
+            desired_obj.save_screenshot(screenshot_name, screenshot_base=image)
+        finally:
+            if self.capture.disable_animations:
+                self._freeze_animations(enable=False)
+            self._remove_dummy_elements()
+
+    def _freeze_animations(self, enable: bool) -> None:
+        """
+        Freeze (or restore) CSS animations / transitions and the text caret while the screenshot is taken.
+
+        :param enable: :obj:`True` to freeze the animations, :obj:`False` to restore them
+        :return: None
+        """
+        script = freeze_animations_js if enable else unfreeze_animations_js
+        try:
+            self.driver_wrapper.execute_script(script)
+        except Exception as exc:  # noqa: BLE001 - not a browser context (e.g. native app), nothing to toggle
+            autolog(f'Skip toggling animations before / after the screenshot: {exc}')
 
     def _appends_dummy_elements(self, remove_data: list) -> VisualComparison:
         """
@@ -300,11 +356,6 @@ class VisualComparison:
         """
         reference_image = cv2.imread(reference_file)
         output_image = cv2.imread(actual_file)
-        threshold = threshold if threshold is not None else self.default_threshold
-
-        additional_data = ''
-        if not threshold:
-            threshold, additional_data = self.calculate_threshold(reference_file)
 
         try:
             check_shape_equality(reference_image, output_image)
@@ -322,27 +373,105 @@ class VisualComparison:
             )
             raise AssertionError(msg) from None
 
-        diff, actual_threshold = self._get_difference(reference_image, output_image, threshold)
-        is_different = actual_threshold > threshold
+        if self.comparison_engine == 'pixelmatch':
+            is_different, diff_image, details = self._pixelmatch_difference(reference_image, output_image)
+        elif self.comparison_engine == 'ssim':
+            is_different, diff_image, details = self._ssim_difference(
+                reference_image, output_image, reference_file, threshold
+            )
+        else:
+            msg = f'Unknown comparison_engine "{self.comparison_engine}". Use "ssim" or "pixelmatch"'
+            raise DriverWrapperException(msg)
 
         if is_different:
-            cv2.imwrite(diff_file, diff)
+            cv2.imwrite(diff_file, diff_image)
             self._attach_allure_diff(actual_file, reference_file, diff_file)
 
         diff_data = ''
         if self.attach_diff_image_path:
             diff_data = f'\nDiff image {urljoin("file:", diff_file)}'
 
-        base_error = f"↓\nVisual mismatch found for '{self.screenshot_name}'{diff_data}"
-
         if is_different:
-            raise AssertionError(
-                f'{base_error}:'
-                f'\nThreshold is: {actual_threshold};'
-                f'\nPossible threshold is: {threshold}' + additional_data
-            ) from None
+            msg = f"↓\nVisual mismatch found for '{self.screenshot_name}'{diff_data}:{details}"
+            raise AssertionError(msg) from None
 
         return self
+
+    def _ssim_difference(
+        self,
+        reference_image: np.ndarray,
+        output_image: np.ndarray,
+        reference_file: str,
+        threshold: float | None,
+    ) -> tuple[bool, np.ndarray, str]:
+        """
+        Compare images by the whole image SSIM metric.
+
+        :param reference_image: reference image
+        :param output_image: actual image
+        :param reference_file: reference image path, used to calculate the dynamic threshold
+        :param threshold: possible difference in percents
+        :return: (is different, diff image, details for the error message)
+        """
+        threshold = threshold if threshold is not None else self.ssim.threshold
+
+        additional_data = ''
+        if not threshold:
+            threshold, additional_data = self.calculate_threshold(reference_file)
+
+        diff_image, actual_threshold = self._get_difference(reference_image, output_image, threshold)
+        details = f'\nThreshold is: {actual_threshold};\nPossible threshold is: {threshold}{additional_data}'
+        return actual_threshold > threshold, diff_image, details
+
+    def _pixelmatch_difference(
+        self, reference_image: np.ndarray, output_image: np.ndarray
+    ) -> tuple[bool, np.ndarray, str]:
+        """
+        Compare images pixel by pixel and check the amount of differing pixels against the budget.
+
+        :param reference_image: reference image
+        :param output_image: actual image
+        :return: (is different, diff image, details for the error message)
+        """
+        result = compare_images(
+            reference_image,
+            output_image,
+            threshold=self.pixelmatch.threshold,
+            include_antialiasing=self.pixelmatch.include_antialiasing,
+        )
+
+        budgets = []
+        if self.pixelmatch.max_diff_pixels is not None:
+            budgets.append(int(self.pixelmatch.max_diff_pixels))
+        if self.pixelmatch.max_diff_pixel_percent is not None:
+            budgets.append(int(result.total_pixels * self.pixelmatch.max_diff_pixel_percent / 100))
+        allowed_pixels = min(budgets) if budgets else 0
+
+        details = (
+            f'\nDiff pixels: {result.diff_pixels} of {result.total_pixels} ({result.diff_ratio * 100:.3f}%);'
+            f'\nAllowed diff pixels: {allowed_pixels};'
+            f'\nPixel threshold is: {self.pixelmatch.threshold}%'
+        )
+        diff_image = render_diff_image(output_image, result, diff_color=self.diff_color_scheme)
+        return result.diff_pixels > allowed_pixels, diff_image, details
+
+    def _get_device_state(self) -> str:
+        """
+        Get the device state for the screenshot name.
+
+        :return: ``_folded`` or ``_unfolded`` for the foldable device and ``_rotated`` when the device is rotated
+          from its natural orientation, an empty string otherwise
+        """
+        mobile = self.driver_wrapper.mobile
+        state = ''
+
+        if mobile.is_foldable:
+            state += '_folded' if mobile.is_folded else '_unfolded'
+
+        if mobile.is_rotated:
+            state += '_rotated'
+
+        return state
 
     def _get_screenshot_name(self, filename: str = '', test_function_name: str = '', name_suffix: str = '') -> str:
         """
@@ -384,7 +513,10 @@ class VisualComparison:
                 device_name = caps['deviceName']
 
             platform_version = caps['platformVersion']
-            screenshot_name = f'{device_name}_v_{platform_version}_appium_{self.driver_wrapper.browser_name}'
+            device_state = self._get_device_state()
+            screenshot_name = (
+                f'{device_name}_v_{platform_version}{device_state}_appium_{self.driver_wrapper.browser_name}'
+            )
         elif self.driver_wrapper.is_selenium:
             platform_name = self.driver_wrapper.driver.caps['platformName']
             screenshot_name = f'{platform_name}_selenium_{self.driver_wrapper.browser_name}'

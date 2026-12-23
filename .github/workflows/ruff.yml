@@ -11,6 +11,21 @@ on:
       - 'LICENSE'
       - '.gitignore'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.github/workflows/appium_android_tests.yml'
+      - '.github/workflows/appium_ios_foldable_tests.yml'
+      - '.github/workflows/appium_ios_tests.yml'
+      - '.github/workflows/manual_update_screenshots.yml'
+      - '.github/workflows/playwright_tests.yml'
+      - '.github/workflows/publish-to-pypi.yml'
+      - '.github/workflows/selenium_safari_tests.yml'
+      - '.github/workflows/selenium_tests.yml'
+      - '.github/workflows/static_tests.yml'
 
 jobs:
   ruff:
@@ -18,7 +33,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Environment
         uses: ./.github/actions/setup

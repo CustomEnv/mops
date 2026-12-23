@@ -1,4 +1,4 @@
-name: Selenium Selenoid Tests
+name: Selenium Tests
 
 on:
   push:
@@ -13,16 +13,33 @@ on:
       - '.gitignore'
       - 'mops/__init__.py'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'tests/static_tests/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - 'mops/__init__.py'
+      - '.github/workflows/appium_android_tests.yml'
+      - '.github/workflows/appium_ios_foldable_tests.yml'
+      - '.github/workflows/appium_ios_tests.yml'
+      - '.github/workflows/manual_update_screenshots.yml'
+      - '.github/workflows/playwright_tests.yml'
+      - '.github/workflows/publish-to-pypi.yml'
+      - '.github/workflows/ruff.yml'
+      - '.github/workflows/selenium_safari_tests.yml'
+      - '.github/workflows/static_tests.yml'
 
 
 jobs:
-  selenium-selenoid:
+  selenium-tests:
     runs-on: ubuntu-24.04
 
     strategy:
       fail-fast: false
       matrix:
-        image: [ "selenoid/chrome:128.0", "selenoid/firefox:125.0"]
+        image: [ "selenoid/chrome:128.0", "selenoid/firefox:125.0" ]
         python-version: [ "3.10", "3.14" ]
 
     services:
@@ -34,7 +51,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Environment
         id: setup
@@ -50,7 +67,7 @@ jobs:
       - name: Run Selenium ${{ env.BROWSER }} tests with py${{ matrix.python-version }}
         id: tests
         run: |
-          uv run --no-config pytest tests/web_tests --platform selenium --driver ${{ env.BROWSER }} --env remote --headless -v --alluredir=allure-report --reruns=2
+          uv run --no-config pytest tests/web_tests -n auto --platform selenium --driver ${{ env.BROWSER }} --env remote --headless --reruns 1 -v --alluredir=allure-report
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)

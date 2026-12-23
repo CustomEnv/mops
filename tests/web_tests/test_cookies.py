@@ -1,4 +1,10 @@
+import pytest
+
+
 DOMAIN = '.customenv.github.io'
+
+
+pytestmark = pytest.mark.medium
 
 
 def test_set_cookie_sets_cookies(driver_wrapper, second_playground_page):

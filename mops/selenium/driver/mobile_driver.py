@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 from appium.webdriver.applicationstate import ApplicationState
 
 from mops.exceptions import DriverWrapperException
-from mops.mixins.native_context import NativeContext, NativeSafari
+from mops.mixins.native_context import NativeContext
 from mops.selenium.core.core_driver import CoreDriver
 
 if TYPE_CHECKING:
@@ -25,7 +25,6 @@ class MobileDriver(CoreDriver):
         :param driver_container: Driver that contains appium driver object
         """
         self.driver: AppiumDriver = driver_container.driver
-        self.caps = self.driver.capabilities
         self.browser_name = self.caps.get('browserName', None)
         self.is_web = bool(self.browser_name) or False
         self.is_app = self.caps.get('app', False)
@@ -37,13 +36,8 @@ class MobileDriver(CoreDriver):
         self.__is_native_context = None
         self.__is_web_context = None
 
-        self._top_bar_height = None
-        self._bottom_bar_height = None
-
         self.original_tab = None
         self.page_box = None
-
-        self.native_safari = NativeSafari(self)
 
         CoreDriver.__init__(self, driver=self.driver)
 
@@ -171,35 +165,6 @@ class MobileDriver(CoreDriver):
 
         return self.__is_web_context
 
-    @property
-    def top_bar_height(self) -> int:
-        """
-        iOS only - Get the height of the top bar.
-
-        :return: :obj:`int` - The height of the top bar in pixels.
-        """
-        if self._top_bar_height is None:
-            with NativeContext(self):
-                self._top_bar_height = self.native_safari.top_bar.size.height
-
-        return self._top_bar_height
-
-    @property
-    def bottom_bar_height(self) -> int:
-        """
-        iOS only - Get the height of the bottom bar.
-
-        :return: :obj:`int` - The height of the bottom bar in pixels.
-        """
-        if self.is_tablet:
-            return 0
-
-        if self._bottom_bar_height is None:
-            with NativeContext(self):
-                self._bottom_bar_height = self.native_safari.get_bottom_bar_height()
-
-        return self._bottom_bar_height
-
     def get_all_contexts(self) -> list[str]:
         """
         Appium only: Get all contexts within the current session.
@@ -222,9 +187,11 @@ class MobileDriver(CoreDriver):
         image = CoreDriver.screenshot_image(self, screenshot_base)
 
         if self.is_ios and not screenshot_base:
-            if not self.page_box:
-                width, height = image.size
-                self.page_box = 0, self.top_bar_height, width, height - self.bottom_bar_height
+            if not self.page_box or self.mobile.is_foldable:
+                # In the rotated state the screenshot is taken upside down
+                if self.mobile.is_unfolded and self.mobile.is_rotated:
+                    image = image.rotate(180)
+                self.page_box = self.mobile.page_box(*image.size)
 
             image = image.crop(self.page_box)
 
@@ -242,8 +209,10 @@ class MobileDriver(CoreDriver):
 
         elif self.is_ios and self.is_simulator:
             with NativeContext(self):
-                if self.native_safari.keyboard_done_button.is_displayed():
-                    self.native_safari.keyboard_done_button.click()
+                keyboard_done_button = self.mobile.native_safari.keyboard_done_button
+
+                if keyboard_done_button.is_displayed():
+                    keyboard_done_button.click()
 
         return self
 
@@ -263,7 +232,7 @@ class MobileDriver(CoreDriver):
             self.log(f'Tap by given coordinates (x: {x}, y: {y})')
 
         if self.is_ios:
-            self.driver.tap(positions=[(x, y)])
+            self.execute_script('mobile: tap', {'x': x, 'y': y})
         elif self.is_android:
             CoreDriver.click_by_coordinates(self, x=x, y=y, silent=True)
 
@@ -293,11 +262,11 @@ def _set_static(obj: Any) -> None:
     obj.is_tablet = obj.caps.get('is_tablet', False)
     obj.is_mobile = not obj.is_tablet
 
-    obj.is_ios = obj.caps.get('platformName').lower() == 'ios'
+    obj.is_ios = obj.caps.get('platformName', '').lower() == 'ios'
     obj.is_ios_tablet = obj.is_ios and obj.is_tablet
     obj.is_ios_mobile = obj.is_ios and obj.is_mobile
 
-    obj.is_android = obj.caps.get('platformName').lower() == 'android'
+    obj.is_android = obj.caps.get('platformName', '').lower() == 'android'
     obj.is_android_tablet = obj.is_android and obj.is_tablet
     obj.is_android_mobile = obj.is_android and obj.is_mobile
 

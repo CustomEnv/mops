@@ -25,17 +25,19 @@ def test_wait_element_value(expected_condition_page):
 def test_wait_element_text(expected_condition_page, driver_wrapper):
     btn = expected_condition_page.value_card.wait_for_text_button
 
-    expected_condition_page.value_card.trigger_button.click()
     value_without_wait = btn.text
+    expected_condition_page.value_card.trigger_button.click()
     assert not value_without_wait
     assert btn.wait_for_text().text == 'Submit'
 
 
+@pytest.mark.medium
 def test_wait_empty_element_text(expected_condition_page, driver_wrapper):
     btn = expected_condition_page.value_card.wait_for_text_button
     assert btn.wait_for_text('').text == ''
 
 
+@pytest.mark.medium
 def test_wait_empty_element_value(expected_condition_page):
     btn = expected_condition_page.value_card.wait_for_value_input
     assert btn.wait_for_value('').value == ''

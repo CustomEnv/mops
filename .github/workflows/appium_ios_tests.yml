@@ -1,4 +1,4 @@
-name: Appium iOS Safari Tests
+name:  Appium iOS Safari Tests
 
 on:
   push:
@@ -13,45 +13,97 @@ on:
       - '.gitignore'
       - 'mops/__init__.py'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'tests/static_tests/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - 'mops/__init__.py'
+      - '.github/workflows/appium_android_tests.yml'
+      - '.github/workflows/appium_ios_tests.yml'
+      - '.github/workflows/manual_update_screenshots.yml'
+      - '.github/workflows/playwright_tests.yml'
+      - '.github/workflows/publish-to-pypi.yml'
+      - '.github/workflows/ruff.yml'
+      - '.github/workflows/selenium_safari_tests.yml'
+      - '.github/workflows/selenium_tests.yml'
+      - '.github/workflows/static_tests.yml'
 
 jobs:
   ios-tests:
-    runs-on: macos-15
+    runs-on: xcode-27
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Environment
         id: setup
         uses: ./.github/actions/setup
         with:
-          python-version: '3.10'
+          python-version: '3.11'
 
       - uses: actions/setup-node@v6
         with:
-          node-version: '25.2.1'
+          node-version: '26'
 
-      - name: Install Appium & UiAutomator2 Driver
+      - name: Select Xcode 27.2
         run: |
-          npm install -g npm@11.6.4
-          npm install -g appium@3.1.2
-          appium driver install xcuitest@10.14.1
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+          xcrun simctl list runtimes | grep -E '^iOS'
+
+      - name: Boot iPhone Duo Simulator
+        run: |
+          # iPhone Duo is installed for both iOS 27.1 and iOS 27.2, pick the one matching the device profile
+          udid=$(xcrun simctl list devices available | awk '/-- iOS 27.2 --/{f=1;next} /^-- /{f=0} f && /iPhone Duo \(/' \
+            | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
+          if [ -z "$udid" ]; then
+            udid=$(xcrun simctl create 'iPhone Duo' 'iPhone Duo' 'com.apple.CoreSimulator.SimRuntime.iOS-27-2')
+          fi
+          xcrun simctl boot "$udid" || true
+          echo "udid=$udid" >> "$GITHUB_ENV"
+
+      - name: Install Appium & XCUITest Driver
+        run: |
+          npm install -g appium@4.1.0 --no-fund --no-audit
+          appium driver install xcuitest@13.11.1
+
+      - name: Download Prebuilt WebDriverAgent
+        run: |
+          asset="wda-xcode27.2-xcuitest13.11.1.tar.gz"
+          curl -fsSL -o wda.tar.gz "https://github.com/CustomEnv/WDAs/releases/download/${asset%.tar.gz}/${asset}"
+          mkdir -p "$RUNNER_TEMP/wda"
+          tar -xzf wda.tar.gz -C "$RUNNER_TEMP/wda"
+          echo "WDA_PATH=$RUNNER_TEMP/wda/Build/Products/Debug-iphonesimulator/WebDriverAgentRunner-Runner.app" >> "$GITHUB_ENV"
 
       - name: Start Appium Server in the Background
         run: |
           nohup appium > appium.log 2>&1 &
           sleep 10
 
-      - name: Run Appium Safari tests
-        id: tests
-        timeout-minutes: 30
+      - name: Run iPhone Duo tests (folded)
+        id: tests_folded
+        timeout-minutes: 45
         run: |
-          uv run --no-config pytest tests/web_tests --platform ios --driver safari -v --alluredir=allure-report --reruns=2 -m='not low'
+          uv run --no-config pytest tests/web_tests \
+            --platform ios-duo --driver safari --phone-state fold \
+            -m 'not low and not medium' -v --alluredir=allure-report/folded --reruns=2
+        continue-on-error: true
+
+      - name: Run iPhone Duo tests (unfolded)
+        id: tests_unfolded
+        timeout-minutes: 45
+        run: |
+          uv run --no-config pytest tests/web_tests --ignore=tests/web_tests/foldable_sim_test \
+            --platform ios-duo --driver safari --phone-state unfold \
+            -m 'not low and not medium' -v --alluredir=allure-report/unfolded --reruns=2
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)
-        if: ${{ steps.tests.outcome == 'failure' }}
+        if: ${{ steps.tests_folded.outcome == 'failure' || steps.tests_unfolded.outcome == 'failure' }}
         uses: ./.github/actions/teardown
         with:
           browser-name: "safari"

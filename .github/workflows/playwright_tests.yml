@@ -13,6 +13,23 @@ on:
       - '.gitignore'
       - 'mops/__init__.py'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'tests/static_tests/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - 'mops/__init__.py'
+      - '.github/workflows/appium_android_tests.yml'
+      - '.github/workflows/appium_ios_foldable_tests.yml'
+      - '.github/workflows/appium_ios_tests.yml'
+      - '.github/workflows/manual_update_screenshots.yml'
+      - '.github/workflows/publish-to-pypi.yml'
+      - '.github/workflows/ruff.yml'
+      - '.github/workflows/selenium_safari_tests.yml'
+      - '.github/workflows/selenium_tests.yml'
+      - '.github/workflows/static_tests.yml'
 
 jobs:
   playwright-docker:
@@ -31,7 +48,7 @@ jobs:
     steps:
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Environment
         id: setup
@@ -47,7 +64,7 @@ jobs:
       - name: Run Playwright ${{ matrix.browser-name }} tests with py${{ matrix.python-version }}
         id: tests
         run: |
-          uv run --no-config pytest tests/web_tests --platform playwright --driver ${{ matrix.browser-name }} --headless -v --alluredir=allure-report --reruns=2
+          uv run --no-config pytest tests/web_tests -n auto --platform playwright --driver ${{ matrix.browser-name }} --headless -v --alluredir=allure-report --reruns=1
         continue-on-error: true
 
       - name: Teardown (Allure Report and Error Handling)

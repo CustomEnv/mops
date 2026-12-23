@@ -63,8 +63,17 @@ class UpdateReferences:
         return sources
 
     def replace_references(self):
+        # the allure results can be split into subdirectories, e.g. by the device state
+        attachments = {path.name: path for path in Path(f'{self.directory}/{ARTIFACT_NAME}').rglob('*.attach')}
+
         for screenshot_name, file_name in self._collect_screenshot_names_and_files().items():
-            with open(f'{self.directory}/allure-report/{file_name}', 'r', encoding='utf-8') as file:
+            attachment = attachments.get(file_name)
+
+            if attachment is None:
+                print(f'Skip: attachment "{file_name}" not found')
+                continue
+
+            with open(attachment, 'r', encoding='utf-8') as file:
                 data = json.load(file)
                 image_bytes = base64.b64decode(data['actual'].replace('data:image/png;base64,', ''))
                 image = Image.open(BytesIO(image_bytes))  # noqa

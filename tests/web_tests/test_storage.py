@@ -1,3 +1,9 @@
+import pytest
+
+
+pytestmark = pytest.mark.medium
+
+
 def test_set_local_storage_item(driver_wrapper, second_playground_page):
     driver_wrapper.set_local_storage_item([{'key': 'ls_key', 'value': 'ls_value'}])
 

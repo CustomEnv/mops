@@ -19,6 +19,12 @@ class MockedDriverWrapper(DriverWrapper):
         return Element('dummy element', driver_wrapper=self)
 
 
+def set_mobile_caps(driver, caps: dict):
+    """Set the capabilities of the mocked driver the way selenium/appium do it."""
+    driver.caps = caps
+    driver.capabilities = MagicMock(return_value=caps)()
+
+
 @pytest.fixture
 def mocked_shared_mobile_driver():
     appium_driver = AppiumDriver
@@ -31,13 +37,14 @@ def mocked_shared_mobile_driver():
 
 @pytest.fixture
 def mocked_ios_driver(mocked_shared_mobile_driver):
-    mocked_shared_mobile_driver.capabilities = MagicMock(
-        return_value={
+    set_mobile_caps(
+        mocked_shared_mobile_driver,
+        {
             'platformName': 'ios',
             'browserName': 'safari',
-            'automationName': 'safari'
-        }
-    )()
+            'automationName': 'safari',
+        },
+    )
     driver_wrapper = MockedDriverWrapper(Driver(driver=mocked_shared_mobile_driver()))
     yield driver_wrapper
     DriverWrapperSessions.all_sessions = []
@@ -45,13 +52,14 @@ def mocked_ios_driver(mocked_shared_mobile_driver):
 
 @pytest.fixture
 def mocked_android_driver(mocked_shared_mobile_driver):
-    mocked_shared_mobile_driver.capabilities = MagicMock(
-        return_value={
+    set_mobile_caps(
+        mocked_shared_mobile_driver,
+        {
             'platformName': 'Android',
             'browserName': 'chrome',
-            'automationName': 'UiAutomator2'
-        }
-    )()
+            'automationName': 'UiAutomator2',
+        },
+    )
     driver_wrapper = MockedDriverWrapper(Driver(driver=mocked_shared_mobile_driver()))
     yield driver_wrapper
     DriverWrapperSessions.all_sessions = []
@@ -59,14 +67,15 @@ def mocked_android_driver(mocked_shared_mobile_driver):
 
 @pytest.fixture
 def mocked_ios_tablet_driver(mocked_shared_mobile_driver):
-    mocked_shared_mobile_driver.capabilities = MagicMock(
-        return_value={
+    set_mobile_caps(
+        mocked_shared_mobile_driver,
+        {
             'platformName': 'ios',
             'browserName': 'safari',
             'automationName': 'safari',
             'is_tablet': True,
-        }
-    )()
+        },
+    )
     driver_wrapper = MockedDriverWrapper(Driver(driver=mocked_shared_mobile_driver()))
     yield driver_wrapper
     DriverWrapperSessions.all_sessions = []
@@ -74,14 +83,15 @@ def mocked_ios_tablet_driver(mocked_shared_mobile_driver):
 
 @pytest.fixture
 def mocked_android_tablet_driver(mocked_shared_mobile_driver):
-    mocked_shared_mobile_driver.capabilities = MagicMock(
-        return_value={
+    set_mobile_caps(
+        mocked_shared_mobile_driver,
+        {
             'platformName': 'Android',
             'browserName': 'chrome',
             'automationName': 'UiAutomator2',
             'is_tablet': True,
-        }
-    )()
+        },
+    )
     driver_wrapper = MockedDriverWrapper(Driver(driver=mocked_shared_mobile_driver()))
     yield driver_wrapper
     DriverWrapperSessions.all_sessions = []

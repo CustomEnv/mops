@@ -1,4 +1,10 @@
+import pytest
+
+
 # Wait cases
+
+
+pytestmark = pytest.mark.medium
 
 
 def test_wait_hidden_without_error_positive(expected_condition_page, caplog):
@@ -16,6 +22,8 @@ def test_wait_visibility_without_error_positive(expected_condition_page, caplog)
 
 
 def test_wait_hidden_without_error_negative(expected_condition_page, caplog):
+    # the target must stay visible for longer than the wait timeout
+    expected_condition_page.set_min_and_max_wait(min_wait=3, max_wait=3)
     assert not expected_condition_page.wait_hidden_card.target_spinner.is_hidden()
     expected_condition_page.wait_hidden_card.trigger_button.click()
     expected_condition_page.wait_hidden_card.target_spinner.wait_hidden_without_error(timeout=0.5)
@@ -24,6 +32,8 @@ def test_wait_hidden_without_error_negative(expected_condition_page, caplog):
 
 
 def test_wait_visibility_without_error_negative(expected_condition_page, caplog):
+    # the target must stay hidden for longer than the wait timeout
+    expected_condition_page.set_min_and_max_wait(min_wait=3, max_wait=3)
     assert not expected_condition_page.wait_visibility_card.target_button.is_displayed()
     expected_condition_page.wait_visibility_card.trigger_button.click()
     expected_condition_page.wait_visibility_card.target_button.wait_visibility_without_error(timeout=0.5)

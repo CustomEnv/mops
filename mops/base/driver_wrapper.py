@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import cached_property
 import json
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -13,10 +14,13 @@ from selenium.webdriver.remote.webdriver import WebDriver as SeleniumDriver
 
 from mops.abstraction.driver_wrapper_abc import DriverWrapperABC
 from mops.exceptions import DriverWrapperException
-from mops.js_scripts import storage_get_items_js, storage_set_item_js
+from mops.js_scripts import get_screen_height_js, get_screen_width_js, storage_get_items_js, storage_set_item_js
 from mops.mixins.internal_mixin import InternalMixin
+from mops.mixins.native_context import NativeContext
+from mops.mixins.objects.size import Size
 from mops.mixins.objects.visual_comaprison_mixin import hide_before_screenshot, reveal_after_screenshot
 from mops.playwright.play_driver import PlayDriver
+from mops.selenium.driver.mobile_access import MobileAccess
 from mops.selenium.driver.mobile_driver import MobileDriver
 from mops.selenium.driver.web_driver import WebDriver
 from mops.utils.internal_utils import extract_named_objects, get_attributes_from_object
@@ -198,6 +202,18 @@ class DriverWrapper(InternalMixin, Logging, DriverWrapperABC):
             self.is_mobile_resolution = True
             self.is_desktop = False
             self.is_mobile = True
+
+    @cached_property
+    def mobile(self) -> MobileAccess:
+        """
+        Access to the mobile (Appium) API: device state, fold / unfold / rotate and native bars.
+
+        Existing mobile methods of the wrapper are available here too,
+        so ``driver_wrapper.mobile.switch_to_native()`` equals ``driver_wrapper.switch_to_native()``.
+
+        :return: :class:`.MobileAccess` - The mobile accessor of the current driver wrapper.
+        """
+        return MobileAccess(self)
 
     def quit(self, silent: bool = False, trace_path: str = 'trace.zip') -> None:
         """
@@ -473,6 +489,23 @@ class DriverWrapper(InternalMixin, Logging, DriverWrapperABC):
         """
         self.execute_script('sessionStorage.clear()')
         return self
+
+    def get_screen_size(self) -> Size:
+        """
+        Retrieve the whole screen size of the current browser context.
+
+        :return: The size of the whole screen as a :class:`.Size` object.
+        """
+        if self.is_ios:
+            # The JS `screen` keeps the initial screen size and is not updated after the foldable device
+            # state change, while the native context reports the real display size
+            with NativeContext(self):
+                return self.get_window_size()
+
+        return Size(
+            width=self.execute_script(get_screen_width_js),
+            height=self.execute_script(get_screen_height_js),
+        )
 
     def __init_base_class__(self) -> None:
         """

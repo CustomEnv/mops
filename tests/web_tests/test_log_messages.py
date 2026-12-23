@@ -2,6 +2,9 @@ import pytest
 from mops.mixins.objects.size import Size
 
 
+pytestmark = pytest.mark.medium
+
+
 @pytest.mark.medium
 def test_wait_element_size_log_msg(forms_page, caplog, driver_wrapper):
     expected_height, expected_width = 10, 20
