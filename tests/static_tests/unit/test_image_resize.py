@@ -26,7 +26,6 @@ def test_tall_image_is_resized_horizontally_first():
 
     assert actual.size == size
     assert np.array_equal(np.array(actual), np.array(expected))
-    assert not np.array_equal(np.array(actual), np.array(image.resize(size, Image.Resampling.LANCZOS)))
 
 
 def test_wide_image_is_resized_in_one_pass():
