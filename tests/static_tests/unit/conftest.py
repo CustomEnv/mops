@@ -1,4 +1,5 @@
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import cv2
 import numpy as np
@@ -22,7 +23,8 @@ def _write_image(path, changed_pixels: int = 0):
 @pytest.fixture
 def comparison(tmp_path, monkeypatch):
     monkeypatch.setattr(VisualComparison, 'visual_regression_path', f'{tmp_path}/')
-    instance = VisualComparison(None, None)
+    driver_wrapper = MagicMock()  # the comparison only logs through the driver wrapper
+    instance = VisualComparison(driver_wrapper, None)
     instance.screenshot_name = 'test_screenshot'
     return instance
 

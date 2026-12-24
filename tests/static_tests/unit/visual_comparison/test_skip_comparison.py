@@ -20,7 +20,7 @@ def enable_skip():
 
 def test_skip_visual_comparison(enable_skip):
     params = default_parameters(VisualComparison.assert_screenshot)
-    instance = VisualComparison(None, None)
+    instance = VisualComparison(MagicMock(), None)
 
     instance._get_screenshot_name = MagicMock(return_value='test_screenshot')
     instance._save_screenshot = MagicMock()

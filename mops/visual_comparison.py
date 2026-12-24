@@ -35,7 +35,6 @@ from mops.mixins.internal_mixin import get_element_info
 from mops.mixins.objects.size import Size
 from mops.mixins.objects.visual_comparison_settings import CaptureSettings, PixelmatchSettings, SsimSettings
 from mops.utils.image_diff import compare_images, render_diff_image
-from mops.utils.logs import autolog
 
 if TYPE_CHECKING:
     from mops.base.driver_wrapper import DriverWrapper
@@ -169,10 +168,10 @@ class VisualComparison:
         :return: :class:`VisualComparison`
         """
         if self.skip_screenshot_comparison:
-            autolog('Screenshot comparison skipped')
+            self.driver_wrapper.log('Screenshot comparison skipped')
             return self
 
-        autolog('Screenshot comparison started')
+        self.driver_wrapper.log('Screenshot comparison started')
 
         screenshot_params = {
             'remove': remove or [],
@@ -214,7 +213,9 @@ class VisualComparison:
 
         for attempt in range(retries + 1):
             if attempt:
-                autolog(f'Retry the screenshot comparison {attempt}/{retries}: "{self.screenshot_name}"')
+                self.driver_wrapper.log(
+                    f'Retry the screenshot comparison {attempt}/{retries}: "{self.screenshot_name}"'
+                )
                 time.sleep(self.capture.retry_delay)
 
             self._save_screenshot(output_file, **screenshot_params)
