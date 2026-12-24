@@ -460,14 +460,22 @@ class VisualComparison:
         """
         Get the device state for the screenshot name.
 
-        :return: ``_folded`` or ``_unfolded`` for the foldable device and ``_rotated`` when the device is rotated
-          from its natural orientation, an empty string otherwise
+        :return: ``_folded`` or ``_unfolded`` for the foldable device, ``_angle_{angle}`` for the unfolded device
+          with the shown keyboard and the hinge angle less than the unfolded one (the split keyboard looks
+          different), ``_rotated`` when the device is rotated from its natural orientation, an empty string otherwise
         """
         mobile = self.driver_wrapper.mobile
+        driver = self.driver_wrapper.driver
         state = ''
 
         if mobile.is_foldable:
-            state += '_folded' if mobile.is_folded else '_unfolded'
+            if mobile.is_folded:
+                state += '_folded'
+            else:
+                state += '_unfolded'
+
+            if mobile.is_unfolded and mobile.hinge_angle < mobile.UNFOLD_ANGLE and driver.is_keyboard_shown():
+                state += f'_angle_{mobile.hinge_angle}'
 
         if mobile.is_rotated:
             state += '_rotated'

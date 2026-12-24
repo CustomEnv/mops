@@ -6,6 +6,9 @@
 
 *Release date: 2026-12-24*
 
+#### Added
+- The hinge angle in the screenshot name for the unfolded foldable device with the shown split keyboard
+
 #### Changed
 - Screenshot comparison logs go through the driver wrapper logger
 
