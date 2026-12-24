@@ -111,7 +111,6 @@ def test_assert_screenshot_hide_elements(colored_blocks_page, driver_wrapper):
         delay=0.5,
         scroll=True,
     )
-    driver_wrapper.refresh()
 
     safe_call(lambda: colored_blocks_page.navbar.wait_elements_count(2), UnexpectedElementsCountException)
     all_cards = colored_blocks_page.get_all_cards()

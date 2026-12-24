@@ -11,7 +11,6 @@ from mops.exceptions import DriverWrapperException
 from mops.mixins.capabilities import CUSTOM_IS_DEVICE_FOLDABLE_CAPABILITY
 from mops.mixins.native_context import NativeContext, NativeSafari
 from mops.utils.decorators import retry, wait_until
-from mops.utils.logs import autolog
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -186,7 +185,7 @@ class MobileAccess:
         :param angle: Hinge angle to set, ``0`` folds the device.
         :return: :obj:`.MobileAccess` - The current instance.
         """
-        autolog(f'Fold the device: angle={angle}')
+        self.driver_wrapper.log(f'Fold the device: angle={angle}')
         return self._set_hinge_angle(angle, folded=True)
 
     def unfold(self, angle: int = UNFOLD_ANGLE) -> MobileAccess:
@@ -196,7 +195,7 @@ class MobileAccess:
         :param angle: Hinge angle to set, ``180`` unfolds the device.
         :return: :obj:`.MobileAccess` - The current instance.
         """
-        autolog(f'Unfold the device: angle={angle}')
+        self.driver_wrapper.log(f'Unfold the device: angle={angle}')
         return self._set_hinge_angle(angle, folded=False)
 
     def rotate(
@@ -218,7 +217,7 @@ class MobileAccess:
         :return: :obj:`.MobileAccess` - The current instance.
         """
         orientation = orientation or (LANDSCAPE if self.is_portrait else PORTRAIT)
-        autolog(f'Rotate the device: orientation={orientation}')
+        self.driver_wrapper.log(f'Rotate the device: orientation={orientation}')
 
         if orientation not in WDA_ORIENTATIONS:
             msg = f'Unsupported orientation "{orientation}": use one of {", ".join(WDA_ORIENTATIONS)}'
@@ -271,14 +270,22 @@ class MobileAccess:
         if not self.is_foldable:
             return
 
-        autolog(f'Reset the device state: state={state}')
+        self.driver_wrapper.log(f'Reset the device state: state={state}')
         is_folded = state == FOLDED
-        if (self._get_hinge_angle() <= self.FOLD_ANGLE) != is_folded:
+        if (self.get_hinge_angle() <= self.FOLD_ANGLE) != is_folded:
             (self.fold if is_folded else self.unfold)()
 
         orientation = PORTRAIT if is_folded else LANDSCAPE
         if self._is_landscape() != (not is_folded):
             self.rotate(orientation)
+
+    def get_hinge_angle(self) -> int:
+        """
+        Read the current hinge angle of the foldable device.
+
+        :return: :obj:`int` - Hinge angle in degrees: ``0`` when the device is folded, ``180`` when unfolded.
+        """
+        return int(self.driver_wrapper.execute_script('mobile: getSimulatedHingeAngle'))
 
     @retry((WebDriverException,))
     def _is_landscape(self) -> bool:
@@ -297,16 +304,20 @@ class MobileAccess:
 
     def _set_hinge_angle(self, angle: int, folded: bool) -> MobileAccess:
         """Send the hinge angle, switch the display and track the folded state."""
+        was_rotated = self.is_rotated
         self.driver_wrapper.execute_script('mobile: setSimulatedHingeAngle', {'angle': angle})
         self._wait_for_state(partial(self._is_hinge_angle_set, angle), f'the hinge angle {angle}')
         display_id = self.FOLD_DISPLAY_ID if folded else self.UNFOLD_DISPLAY_ID
         self._appium_driver.update_settings({'currentDisplayId': display_id})
 
-        return self._track(folded=folded, orientation=self._get_orientation())
+        # the device keeps the rotated position after the display switch: folded is landscape, unfolded is portrait
+        orientation = (LANDSCAPE if folded else PORTRAIT) if was_rotated else self._get_orientation()
+
+        return self._track(folded=folded, orientation=orientation)
 
     def _is_hinge_angle_set(self, angle: int) -> bool:
         """Check whether the hinge angle is close enough to the requested one."""
-        return abs(self._get_hinge_angle() - angle) <= self.HINGE_ANGLE_TOLERANCE
+        return abs(self.get_hinge_angle() - angle) <= self.HINGE_ANGLE_TOLERANCE
 
     def _wait_for_state(self, is_ready: Callable[[], bool], state: str) -> bool:
         """
@@ -322,10 +333,6 @@ class MobileAccess:
             self.driver_wrapper.log(f'The device is not in {state} after {self.STATE_TIMEOUT} seconds', level='warning')
 
         return is_ready_state
-
-    def _get_hinge_angle(self) -> float:
-        """Read the current hinge angle of the foldable device."""
-        return float(self.driver_wrapper.execute_script('mobile: getSimulatedHingeAngle'))
 
     def _get_orientation(self) -> str:
         """Read the orientation of the current display."""

@@ -2,6 +2,20 @@
 
 <br>
 
+### 3.6.1
+
+*Release date: 2026-12-24*
+
+#### Added
+- `mops:cutDuoFoldedBottomBar`, `mops:cutDuoUnfoldedTopBar` and `mops:cutDuoFoldedRightBar` capabilities to keep the foldable native bars in the screenshot
+- `MobileAccess.get_hinge_angle` to read the foldable device hinge angle
+
+#### Fixed
+- `assert_screenshot` reveals the elements passed to `hide` after the screenshot
+- Foldable device orientation tracking after `fold` / `unfold` in the rotated state
+
+---
+
 ### 3.6.0
 
 *Release date: 2026-12-23*
