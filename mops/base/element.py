@@ -941,6 +941,7 @@ class Element(DriverMixin, InternalMixin, Logging, ElementABC, metaclass=Element
         )
 
         reveal_after_screenshot(VisualComparison.always_hide, dw=self.driver_wrapper)
+        reveal_after_screenshot(hide, dw=self.driver_wrapper)
 
     def soft_assert_screenshot(
         self,

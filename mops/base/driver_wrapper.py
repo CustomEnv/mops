@@ -336,6 +336,7 @@ class DriverWrapper(InternalMixin, Logging, DriverWrapperABC):
         )
 
         reveal_after_screenshot(VisualComparison.always_hide, dw=self)
+        reveal_after_screenshot(hide, dw=self)
 
     def soft_assert_screenshot(
         self,

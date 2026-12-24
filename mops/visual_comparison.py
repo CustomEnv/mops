@@ -210,11 +210,11 @@ class VisualComparison:
             return self
 
         # Soft reference generation replaces the reference on a mismatch, so there is nothing to retry
-        attempts = 1 if self.soft_visual_reference_generation else max(int(self.capture.retries), 0) + 1
+        retries = 0 if self.soft_visual_reference_generation else max(int(self.capture.retries), 0)
 
-        for attempt in range(1, attempts + 1):
-            if attempt > 1:
-                autolog(f'Retry the screenshot comparison ({attempt} of {attempts}): "{self.screenshot_name}"')
+        for attempt in range(retries + 1):
+            if attempt:
+                autolog(f'Retry the screenshot comparison {attempt}/{retries}: "{self.screenshot_name}"')
                 time.sleep(self.capture.retry_delay)
 
             self._save_screenshot(output_file, **screenshot_params)
@@ -222,7 +222,7 @@ class VisualComparison:
             try:
                 self._assert_same_images(output_file, reference_file, diff_file, threshold)
             except AssertionError:
-                if attempt < attempts:
+                if attempt < retries:
                     continue
                 if not self.soft_visual_reference_generation:
                     raise
@@ -297,7 +297,7 @@ class VisualComparison:
         try:
             self.driver_wrapper.execute_script(script)
         except Exception as exc:  # noqa: BLE001 - not a browser context (e.g. native app), nothing to toggle
-            autolog(f'Skip toggling animations before / after the screenshot: {exc}')
+            self.driver_wrapper.log(f'Skip toggling animations before / after the screenshot: {exc}')
 
     def _appends_dummy_elements(self, remove_data: list) -> VisualComparison:
         """
@@ -607,7 +607,7 @@ class VisualComparison:
         try:
             allure = importlib.import_module('allure')
         except ModuleNotFoundError:
-            autolog('Skip screenshot attaching due to allure module not found')
+            self.driver_wrapper.log('Skip screenshot attaching due to allure module not found')
 
         if allure:
             data = [('actual', actual_path), ('expected', expected_path)]

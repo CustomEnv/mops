@@ -29,7 +29,16 @@ def hide_before_screenshot(objects_to_hide: list | Any, is_optional: bool, dw: D
 
 def reveal_after_screenshot(objects_to_reveal: list | Any, dw: DriverWrapper) -> None:
     """Reveal all previously hidden elements after the screenshot is taken."""
+    if not objects_to_reveal:
+        return
+
+    if not isinstance(objects_to_reveal, list):
+        objects_to_reveal = [objects_to_reveal]
+
     for object_to_reveal in objects_to_reveal:
         element = object_to_reveal(dw)
-        if element.is_displayed(silent=True):
+        try:
+            # the hidden element is not displayed, so it is revealed without the visibility check
             element.show(silent=True)
+        except Exception as exc:  # noqa: BLE001 - the optional element may be absent on the page
+            element.log(f'Skip revealing the element: {exc}', level='warning')
