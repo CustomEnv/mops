@@ -37,8 +37,6 @@ def reveal_after_screenshot(objects_to_reveal: list | Any, dw: DriverWrapper) ->
 
     for object_to_reveal in objects_to_reveal:
         element = object_to_reveal(dw)
-        try:
-            # the hidden element is not displayed, so it is revealed without the visibility check
+        # The hidden element is not displayed, but it is still present in the DOM
+        if element.is_available():
             element.show(silent=True)
-        except Exception as exc:  # noqa: BLE001 - the optional element may be absent on the page
-            element.log(f'Skip revealing the element: {exc}', level='warning')
