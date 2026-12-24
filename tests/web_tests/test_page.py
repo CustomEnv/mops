@@ -12,6 +12,7 @@ def test_page_loaded_positive(mouse_event_page_v2, with_elements_case):
 
 
 @pytest.mark.parametrize('with_elements_case', (True, False), ids=['with elements', 'without elements'])
+@pytest.mark.medium
 def test_page_loaded_negative(mouse_event_page_v2, with_elements_case):
     page = MouseEventPageWithUnexpectedWait()
     try:

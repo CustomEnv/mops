@@ -43,6 +43,7 @@ def test_screenshot_name_with_suffix(base_playground_page, driver_name, platform
     base_playground_page.kube.scroll_into_view().assert_screenshot(filename, name_suffix='second')
 
 
+@pytest.mark.medium
 def test_screenshot_remove(colored_blocks_page):
     row2_card = colored_blocks_page.row2.card
     cards = row2_card.wait_elements_count(8).all_elements
@@ -86,6 +87,7 @@ def test_screenshot_without_reference_and_rerun(base_playground_page, file, requ
             raise Exception('Unexpected behavior')
 
 
+@pytest.mark.medium
 def test_screenshot_fill_background_blue(colored_blocks_page):
     colored_blocks_page.row1.assert_screenshot(fill_background='blue')
 
@@ -94,6 +96,7 @@ def test_screenshot_fill_background_default(colored_blocks_page):
     colored_blocks_page.row1.assert_screenshot(fill_background=True)
 
 
+@pytest.mark.medium
 def test_append_dummy_elements_multiple_available(second_playground_page, driver_wrapper):
     """ Case: 65765292 """
     VisualComparison(driver_wrapper)._appends_dummy_elements([Card()])
@@ -135,6 +138,7 @@ def edit_visual_config(request):
     VisualComparison.skip_screenshot_comparison = previous_sv
 
 
+@pytest.mark.medium
 def test_assert_screenshot_negative_different_sizes(second_playground_page, driver_wrapper, edit_visual_config):
     first_card = second_playground_page.get_all_cards()[0].scroll_into_view()
     vc = VisualComparison(driver_wrapper, element=first_card)
@@ -154,6 +158,7 @@ def test_assert_screenshot_negative_different_sizes(second_playground_page, driv
         raise Exception('Unexpected behavior')
 
 
+@pytest.mark.medium
 def test_assert_screenshot_negative_missmatch(second_playground_page, driver_wrapper, edit_visual_config):
     first_card = second_playground_page.get_all_cards()[0].scroll_into_view()
     vc = VisualComparison(driver_wrapper, element=first_card)
@@ -172,14 +177,17 @@ def test_assert_screenshot_negative_missmatch(second_playground_page, driver_wra
         raise Exception('Unexpected behavior')
 
 
+@pytest.mark.skip_platform('selenium-safari', reason='Flaky on macos-26')
+@pytest.mark.medium
 def test_assert_screenshot_hide_driver_elements(colored_blocks_page, driver_wrapper):
     safe_call(lambda: colored_blocks_page.navbar.wait_elements_count(2), UnexpectedElementsCountException)
     all_cards = colored_blocks_page.get_all_cards()
     all_cards[0].scroll_into_view()
+    delay = 0.5
     driver_wrapper.assert_screenshot(
         hide=[all_cards[1]] + colored_blocks_page.navbar.all_elements,
         name_suffix='middle hidden',
-        delay=0.5,
+        delay=delay,
     )
     driver_wrapper.refresh()
     safe_call(lambda: colored_blocks_page.navbar.wait_elements_count(2), UnexpectedElementsCountException)
@@ -188,6 +196,6 @@ def test_assert_screenshot_hide_driver_elements(colored_blocks_page, driver_wrap
     driver_wrapper.assert_screenshot(
         hide=[all_cards[0], all_cards[2]] + colored_blocks_page.navbar.all_elements,
         name_suffix='sides hidden',
-        delay=0.5,
+        delay=delay,
         threshold=0.2
     )

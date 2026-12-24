@@ -40,6 +40,18 @@ class PlayDriver(Logging, DriverWrapperABC):
 
         self._base_driver = self.driver
 
+    @property
+    def caps(self) -> dict[str, Any]:
+        """
+        Retrieve the capabilities of the current driver.
+
+        :return: :obj:`dict` - A dictionary with the driver capabilities.
+        """
+        return {
+            'browserName': self.browser_name,
+            'browserVersion': self.instance.version,
+        }
+
     @cached_property
     def is_safari(self) -> bool:
         """

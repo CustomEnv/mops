@@ -8,7 +8,6 @@ from mops.mixins.objects.scrolls import ScrollTo, ScrollTypes
 from mops.utils.internal_utils import QUARTER_WAIT_EL, WAIT_EL
 
 if TYPE_CHECKING:
-    from appium.webdriver.extensions.location import Location
     from appium.webdriver.webelement import WebElement as AppiumWebElement
     from PIL.Image import Image
     from playwright.sync_api import Locator as PlayWebElement
@@ -17,6 +16,7 @@ if TYPE_CHECKING:
     from mops.base.element import Element
     from mops.keyboard_keys import KeyboardKeys
     from mops.mixins.objects.box import Box
+    from mops.mixins.objects.location import Location
     from mops.mixins.objects.locator import Locator
     from mops.mixins.objects.size import Size
 

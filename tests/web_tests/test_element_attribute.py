@@ -1,6 +1,9 @@
 import pytest
 
 
+pytestmark = pytest.mark.medium
+
+
 def test_element_attribute_radio_button(forms_page):
     assert forms_page.controls_form.selenium_radio.get_attribute('value') == 'SELENIUM'
 

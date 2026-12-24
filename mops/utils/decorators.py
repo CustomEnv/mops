@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from functools import wraps
+from functools import partial, wraps
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -22,6 +22,11 @@ if TYPE_CHECKING:
 
     from mops.base.element import Element
     from mops.mixins.objects.wait_result import Result
+
+
+def _is_result_ready(result: Result) -> bool:
+    """Check whether the element wait result is ready."""
+    return bool(result.execution_result)
 
 
 def retry(exceptions: type | tuple, timeout: int = HALF_WAIT_EL) -> Callable:
@@ -118,6 +123,32 @@ def healing_after_wait(method: Callable) -> Callable:
     return wrapper
 
 
+def wait_until(
+    method: Callable,
+    is_done: Callable[[Any], bool] = bool,
+    timeout: float = WAIT_EL,
+    delay: float = WAIT_METHODS_DELAY,
+) -> Any:
+    """
+    Call the given method until the result satisfies the check or the timeout is reached.
+
+    :param method: The method to call.
+    :param is_done: Check of the method result, :obj:`True` when the result is ready.
+    :param timeout: The maximum time (in seconds) to wait.
+    :param delay: The initial delay (in seconds) between the calls, it grows with every call.
+    :return: :obj:`typing.Any` - The last result of the method.
+    """
+    start_time = time.time()
+    result: Any = method()
+
+    while not is_done(result) and time.time() - start_time < timeout:
+        time.sleep(delay)
+        delay = increase_delay(delay)
+        result = method()
+
+    return result
+
+
 def wait_condition(method: Callable) -> Callable:
     """Wrap an element wait method with polling logic until timeout or success."""
 
@@ -133,26 +164,20 @@ def wait_condition(method: Callable) -> Callable:
         validate_timeout(timeout)
         validate_silent(silent)
 
-        delay = WAIT_METHODS_DELAY
-        is_log_needed = not silent
-        start_time = time.time()
-
         if continuous:
             return method(self, *args, **kwargs)
 
-        while time.time() - start_time < timeout:
-            result: Result = method(self, *args, **kwargs)
+        result: Result = wait_until(
+            partial(method, self, *args, **kwargs),
+            _is_result_ready,
+            timeout=timeout,
+        )
 
-            if is_log_needed:
-                self.log(result.log)
-                is_log_needed = False
+        if not silent:
+            self.log(result.log)
 
-            if result.execution_result:
-                return self
-
-            time.sleep(delay)
-
-            delay = increase_delay(delay)
+        if result.execution_result:
+            return self
 
         result.exc._timeout = timeout
         raise result.exc

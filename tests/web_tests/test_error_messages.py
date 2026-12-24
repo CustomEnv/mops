@@ -8,6 +8,9 @@ from tests.adata.pages.expected_condition_page import ExpectedConditionPage
 timeout = 0.1
 
 
+pytestmark = pytest.mark.medium
+
+
 @pytest.mark.medium
 def test_wait_elements_count_error_msg(forms_page):
     forms_page.validation_form.form_mixin.input.type_text('sample')

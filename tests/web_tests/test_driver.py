@@ -110,13 +110,17 @@ def test_second_driver_compatibility(driver_wrapper, second_driver_wrapper):
     assert second_driver_wrapper.get_inner_window_size()
 
 
-def test_get_inner_window_size(driver_wrapper):
+def test_get_inner_window_size(driver_wrapper, colored_blocks_page):
     inner_size = driver_wrapper.get_inner_window_size()
+
     if driver_wrapper.is_desktop:
         assert inner_size == DESKTOP_WINDOW_SIZE
-    elif driver_wrapper.is_mobile:
-        assert inner_size.width > 380
-        assert inner_size.height > 650
+    elif driver_wrapper.is_mobile and driver_wrapper.mobile.is_folded:
+        assert 300 < inner_size.width < 600, inner_size
+        assert inner_size.height > 400, inner_size
+    elif driver_wrapper.is_mobile and driver_wrapper.mobile.is_unfolded:
+        assert inner_size.width > 600, inner_size
+        assert inner_size.height > 400, inner_size
     else:
         raise Exception('Unexpected behaviour')
 

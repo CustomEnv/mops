@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import Any
+from weakref import WeakKeyDictionary
 
 from mops.utils.internal_utils import (
     extract_all_named_objects,
@@ -10,6 +11,13 @@ from mops.utils.internal_utils import (
 
 _shadow_classes: dict[tuple[type, str], type] = {}
 _class_configured: dict[type, type] = {}
+_injected_class_attrs: WeakKeyDictionary[type, dict[str, Any]] = WeakKeyDictionary()
+
+
+def _set_driver_attribute(target_cls: type, name: str, value: Any) -> None:
+    """Track only attributes that MOPS has actually written to this class."""
+    setattr(target_cls, name, value)
+    _injected_class_attrs.setdefault(target_cls, {})[name] = value
 
 
 def get_element_info(element: Any, label: str = 'Selector=') -> str:
@@ -59,9 +67,17 @@ class InternalMixin:
         if not hasattr(self, var):
             setattr(self, var, value)
 
-    def _get_protected_attrs(self: Any, current_obj_cls: type) -> frozenset:
-        if '_framework_attrs' not in current_obj_cls.__dict__:
-            current_obj_cls._framework_attrs = frozenset(get_all_static_attributes(current_obj_cls))
+    def _get_protected_attrs(self: Any, current_obj_cls: type, *, refresh: bool = False) -> frozenset:
+        if refresh or '_framework_attrs' not in current_obj_cls.__dict__:
+            protected = set()
+            for base in current_obj_cls.__mro__:
+                if base is object or (base is not current_obj_cls and 'ABC' in base.__name__):
+                    continue
+                injected = _injected_class_attrs.get(base, {})
+                protected.update(
+                    name for name, value in base.__dict__.items() if name not in injected or value is not injected[name]
+                )
+            current_obj_cls._framework_attrs = frozenset(protected)
 
         return current_obj_cls.__dict__['_framework_attrs']
 
@@ -71,7 +87,7 @@ class InternalMixin:
 
         for name, value in get_static_attributes(base_cls).items():
             if name not in protected_attrs:
-                setattr(self.__class__, name, value)
+                _set_driver_attribute(self.__class__, name, value)
 
     def _set_static(self: Any, cls: type) -> None:
         """
@@ -86,49 +102,36 @@ class InternalMixin:
         The *protected* attribute set prevents user-defined overrides on subclasses
         (e.g. ``CustomElement.value``) from being overwritten.
         """
-        # ── Already configured with this exact driver class → nothing to do ──
-        if _class_configured.get(self.__class__) is cls:
-            return
-
-        protected = self._get_protected_attrs(self.__class__)
-
         # ── Multi-driver: isolate driver methods in a shadow subclass ──
         if self.driver_wrapper.session.has_different_driver_types():
-            original_class = self.__class__
-            target_cls = self._set_shadow_class(protected)
-
-            # Protect only attrs that the user defined *directly on this class*
-            # (not inherited attrs which may have been polluted by a previous
-            #  driver's ``_set_static`` call on a parent class).
-            own_public_attrs = frozenset(k for k in original_class.__dict__ if not k.startswith('_') and k != 'parent')
-            protected_attrs = protected & own_public_attrs
-
+            target_cls = self._set_shadow_class()
         # ── Single driver: set methods directly on the class ──
         else:
             target_cls = self.__class__
-            protected_attrs = protected
+
+        if _class_configured.get(target_cls) is cls:
+            return
+
+        protected = self._get_protected_attrs(target_cls, refresh=True)
 
         # ── Copy —──
         for name, value in get_static_attributes(cls).items():
-            if name not in protected_attrs:
-                setattr(target_cls, name, value)
+            if name not in protected:
+                _set_driver_attribute(target_cls, name, value)
 
         _class_configured[target_cls] = cls
 
-    def _set_shadow_class(self, protected: frozenset) -> type:
+    def _set_shadow_class(self) -> type:
         """
-        Create or reuse a per-driver shadow subclass. The given *protected*
-        set was computed from the original class before any attributes were
-        injected, so the shadow class starts with the same baseline.
+        Create or reuse a per-driver shadow subclass.
 
-        :param protected: pre-computed _framework_attrs of the original class.
         :return: the shadow class (a subtype of the original class).
         """
         original_cls = self.__class__
         key = (original_cls, self.driver_wrapper._base_cls.__name__)
         obj_cls = _shadow_classes.get(key)
         if not obj_cls:
-            attrs = {'_shadow_class': True, '_framework_attrs': protected}
+            attrs = {'_shadow_class': True}
             obj_cls = type(original_cls.__name__, (original_cls,), attrs)
             _shadow_classes[key] = obj_cls
 
