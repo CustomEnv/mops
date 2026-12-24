@@ -2,6 +2,21 @@
 
 <br>
 
+### 3.6.2
+
+*Release date: 2026-12-24*
+
+#### Added
+- The hinge angle in the screenshot name for the unfolded foldable device with the shown split keyboard
+
+#### Changed
+- Screenshot comparison logs go through the driver wrapper logger
+
+#### Fixed
+- Revealing the elements passed to `hide` no longer waits for the absent optional elements
+
+---
+
 ### 3.6.1
 
 *Release date: 2026-12-24*

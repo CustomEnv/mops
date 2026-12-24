@@ -35,7 +35,6 @@ from mops.mixins.internal_mixin import get_element_info
 from mops.mixins.objects.size import Size
 from mops.mixins.objects.visual_comparison_settings import CaptureSettings, PixelmatchSettings, SsimSettings
 from mops.utils.image_diff import compare_images, render_diff_image
-from mops.utils.logs import autolog
 
 if TYPE_CHECKING:
     from mops.base.driver_wrapper import DriverWrapper
@@ -169,10 +168,10 @@ class VisualComparison:
         :return: :class:`VisualComparison`
         """
         if self.skip_screenshot_comparison:
-            autolog('Screenshot comparison skipped')
+            self.driver_wrapper.log('Screenshot comparison skipped')
             return self
 
-        autolog('Screenshot comparison started')
+        self.driver_wrapper.log('Screenshot comparison started')
 
         screenshot_params = {
             'remove': remove or [],
@@ -214,7 +213,9 @@ class VisualComparison:
 
         for attempt in range(retries + 1):
             if attempt:
-                autolog(f'Retry the screenshot comparison {attempt}/{retries}: "{self.screenshot_name}"')
+                self.driver_wrapper.log(
+                    f'Retry the screenshot comparison {attempt}/{retries}: "{self.screenshot_name}"'
+                )
                 time.sleep(self.capture.retry_delay)
 
             self._save_screenshot(output_file, **screenshot_params)
@@ -459,14 +460,22 @@ class VisualComparison:
         """
         Get the device state for the screenshot name.
 
-        :return: ``_folded`` or ``_unfolded`` for the foldable device and ``_rotated`` when the device is rotated
-          from its natural orientation, an empty string otherwise
+        :return: ``_folded`` or ``_unfolded`` for the foldable device, ``_angle_{angle}`` for the unfolded device
+          with the shown keyboard and the hinge angle less than the unfolded one (the split keyboard looks
+          different), ``_rotated`` when the device is rotated from its natural orientation, an empty string otherwise
         """
         mobile = self.driver_wrapper.mobile
+        driver = self.driver_wrapper.driver
         state = ''
 
         if mobile.is_foldable:
-            state += '_folded' if mobile.is_folded else '_unfolded'
+            if mobile.is_folded:
+                state += '_folded'
+            else:
+                state += '_unfolded'
+
+            if mobile.is_unfolded and mobile.hinge_angle < mobile.UNFOLD_ANGLE and driver.is_keyboard_shown():
+                state += f'_angle_{mobile.hinge_angle}'
 
         if mobile.is_rotated:
             state += '_rotated'

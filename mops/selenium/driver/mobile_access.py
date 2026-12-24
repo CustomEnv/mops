@@ -43,10 +43,12 @@ class MobileState:
 
     :param folded: :obj:`True` for the folded device, :obj:`False` for the unfolded one.
     :param orientation: Screen orientation: ``'portrait'`` or ``'landscape'``.
+    :param hinge_angle: Hinge angle in degrees, ``0`` for the folded device.
     """
 
     folded: bool = True
     orientation: str = PORTRAIT
+    hinge_angle: int = 0
 
 
 class MobileAccess:
@@ -80,6 +82,11 @@ class MobileAccess:
     def is_folded(self) -> bool:
         """:return: :obj:`bool` - :obj:`True` when the device is folded."""
         return self.state.folded
+
+    @property
+    def hinge_angle(self) -> int:
+        """:return: :obj:`int` - The hinge angle of the device in degrees, tracked by the last state change."""
+        return self.state.hinge_angle
 
     @property
     def is_unfolded(self) -> bool:
@@ -272,8 +279,11 @@ class MobileAccess:
 
         self.driver_wrapper.log(f'Reset the device state: state={state}')
         is_folded = state == FOLDED
-        if (self.get_hinge_angle() <= self.FOLD_ANGLE) != is_folded:
+        hinge_angle = self.get_hinge_angle()
+        if (hinge_angle <= self.FOLD_ANGLE) != is_folded:
             (self.fold if is_folded else self.unfold)()
+        else:
+            self._track(hinge_angle=hinge_angle)
 
         orientation = PORTRAIT if is_folded else LANDSCAPE
         if self._is_landscape() != (not is_folded):
@@ -313,7 +323,7 @@ class MobileAccess:
         # the device keeps the rotated position after the display switch: folded is landscape, unfolded is portrait
         orientation = (LANDSCAPE if folded else PORTRAIT) if was_rotated else self._get_orientation()
 
-        return self._track(folded=folded, orientation=orientation)
+        return self._track(folded=folded, orientation=orientation, hinge_angle=angle)
 
     def _is_hinge_angle_set(self, angle: int) -> bool:
         """Check whether the hinge angle is close enough to the requested one."""

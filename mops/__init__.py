@@ -1,4 +1,4 @@
 """Wrapper of Selenium, Appium and Playwright with a single API."""
 
-__version__ = '3.6.1'
+__version__ = '3.6.2'
 __project_name__ = 'mops'
