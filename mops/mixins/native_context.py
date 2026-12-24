@@ -7,6 +7,9 @@ from mops.mixins.capabilities import (
     CUSTOM_DONE_BUTTON_LOCATOR_CAPABILITY,
     CUSTOM_RIGHT_BAR_LOCATOR_CAPABILITY,
     CUSTOM_TOP_BAR_LOCATOR_CAPABILITY,
+    CUT_DUO_FOLDED_BOTTOM_BAR_CAPABILITY,
+    CUT_DUO_FOLDED_RIGHT_BAR_CAPABILITY,
+    CUT_DUO_UNFOLDED_TOP_BAR_CAPABILITY,
 )
 from mops.mixins.objects.locator import Locator
 
@@ -126,9 +129,17 @@ class NativeSafari:
         mobile = self.driver_wrapper.mobile
 
         if mobile.is_foldable:
+            caps = self.driver_wrapper.caps
             if mobile.is_folded:
-                return [self.duo_folded_right_bar, self.duo_folded_bottom_bar]
-            return [self.duo_unfolded_top_bar]
+                bars = []
+                if mobile.is_portrait or caps.get(CUT_DUO_FOLDED_RIGHT_BAR_CAPABILITY, True):
+                    bars.append(self.duo_folded_right_bar)
+                if caps.get(CUT_DUO_FOLDED_BOTTOM_BAR_CAPABILITY, True):
+                    bars.append(self.duo_folded_bottom_bar)
+                return bars
+            if caps.get(CUT_DUO_UNFOLDED_TOP_BAR_CAPABILITY, True):
+                return [self.duo_unfolded_top_bar]
+            return []
 
         top_bar = self.get_top_bar()
 

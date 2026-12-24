@@ -49,6 +49,9 @@ with NativeContext(driver_wrapper):
 `native_safari` provides the native Safari controls of the current device: `bars()`, `get_top_bar()`,
 `get_bottom_bar()`, `top_bar`, `bottom_bar`, `keyboard_done_button`. The top and bottom bar locators can be
 overridden with the `mops:customTopBarLocator` / `mops:customBottomBarLocator` capabilities.
+The foldable bars are cut out of the screenshot by default: `mops:cutDuoFoldedBottomBar` /
+`mops:cutDuoUnfoldedTopBar` set to `False` keep the bar in the screenshot, and
+`mops:cutDuoFoldedRightBar` set to `False` keeps the right bar in the folded landscape state.
 
 ```{eval-rst}
 .. autoclass:: mops.selenium.driver.mobile_access.MobileAccess

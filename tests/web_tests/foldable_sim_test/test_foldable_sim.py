@@ -42,6 +42,40 @@ def test_rotate_folded_tracks_orientation(driver_wrapper, state):
         mobile.rotate('diagonal')
 
 
+def test_natural_states_are_not_rotated(driver_wrapper):
+    mobile = driver_wrapper.mobile
+
+    assert mobile.fold().is_portrait
+    assert not mobile.is_rotated
+
+    assert mobile.unfold().is_landscape
+    assert not mobile.is_rotated
+
+
+def test_unfolded_rotated_stays_rotated_after_fold(driver_wrapper):
+    mobile = driver_wrapper.mobile.unfold().rotate(PORTRAIT)
+    assert mobile.is_rotated
+    assert not mobile.is_landscape
+
+    mobile.fold()
+
+    assert mobile.is_folded
+    assert mobile.is_rotated
+    assert mobile.is_landscape
+
+
+def test_folded_rotated_stays_rotated_after_unfold(driver_wrapper):
+    mobile = driver_wrapper.mobile.fold().rotate(LANDSCAPE)
+    assert mobile.is_rotated
+    assert mobile.is_landscape
+
+    mobile.unfold()
+
+    assert mobile.is_unfolded
+    assert mobile.is_rotated
+    assert mobile.is_portrait
+
+
 def test_state_change_drops_cached_page_box(driver_wrapper):
     driver_wrapper.screenshot_image()
     driver_wrapper.mobile.unfold()
