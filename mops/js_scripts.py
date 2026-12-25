@@ -88,7 +88,11 @@ return appendElement(arguments[0]);
 """
 
 
-hide_caret_js_script = "arguments[0].style.caretColor = 'transparent';"
+hide_active_caret_js_script = """
+if (document.activeElement) {
+    document.activeElement.style.caretColor = 'transparent';
+}
+"""
 
 
 add_driver_index_comment_js = """

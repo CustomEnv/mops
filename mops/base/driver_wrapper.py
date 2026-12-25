@@ -14,7 +14,13 @@ from selenium.webdriver.remote.webdriver import WebDriver as SeleniumDriver
 
 from mops.abstraction.driver_wrapper_abc import DriverWrapperABC
 from mops.exceptions import DriverWrapperException
-from mops.js_scripts import get_screen_height_js, get_screen_width_js, storage_get_items_js, storage_set_item_js
+from mops.js_scripts import (
+    get_screen_height_js,
+    get_screen_width_js,
+    hide_active_caret_js_script,
+    storage_get_items_js,
+    storage_set_item_js,
+)
 from mops.mixins.internal_mixin import InternalMixin
 from mops.mixins.native_context import NativeContext
 from mops.mixins.objects.size import Size
@@ -277,6 +283,13 @@ class DriverWrapper(InternalMixin, Logging, DriverWrapperABC):
         :return: :class:`int` - Current vertical scroll offset in pixels.
         """
         return self.execute_script('return window.pageYOffset')
+
+    def hide_active_caret(self) -> None:
+        """Hide the caret of the focused element, so it does not blink into the screenshot."""
+        try:
+            self.execute_script(hide_active_caret_js_script)
+        except Exception as exc:  # noqa: BLE001 - not a web context (e.g. native app), there is no caret to hide
+            self.log(f'Skip hiding the active caret: {exc}', level='debug')
 
     def assert_screenshot(
         self,
