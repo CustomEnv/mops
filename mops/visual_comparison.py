@@ -187,6 +187,7 @@ class VisualComparison:
 
         if self.hard_visual_reference_generation:
             self._save_screenshot(reference_file, **screenshot_params)
+            self._validate_reference(reference_file, output_file, diff_file, threshold, screenshot_params)
             return self
 
         image = cv2.imread(reference_file)
@@ -194,6 +195,7 @@ class VisualComparison:
             self._save_screenshot(reference_file, **screenshot_params)
 
             if self.visual_reference_generation or self.soft_visual_reference_generation:
+                self._validate_reference(reference_file, output_file, diff_file, threshold, screenshot_params)
                 return self
 
             self._disable_reruns()
@@ -223,19 +225,73 @@ class VisualComparison:
             try:
                 self._assert_same_images(output_file, reference_file, diff_file, threshold)
             except AssertionError:
+                if self.soft_visual_reference_generation:
+                    shutil.move(output_file, reference_file)
+                    self._validate_reference(reference_file, output_file, diff_file, threshold, screenshot_params)
+                    return self
+
                 if attempt < retries:
                     continue
-                if not self.soft_visual_reference_generation:
-                    raise
 
-                shutil.move(output_file, reference_file)
-                break
+                raise
 
             for file_path in (output_file, diff_file):
                 Path(file_path).unlink(missing_ok=True)
             break
 
         return self
+
+    def _validate_reference(
+        self,
+        reference_file: str,
+        output_file: str,
+        diff_file: str,
+        threshold: float,
+        screenshot_params: dict,
+    ) -> None:
+        """
+        Check that the just generated reference is stable.
+
+        The screenshot is captured again for the :obj:`capture.reference_validation_time` seconds with the
+        :obj:`capture.reference_validation_delay` delay: when it differs from the reference, the new screenshot
+        replaces the reference and the validation starts over. When the validation is not finished in
+        :obj:`capture.reference_validation_timeout` seconds, the last screenshot is kept as the reference.
+
+        :param reference_file: The newly generated reference image path.
+        :param output_file: Actual image path.
+        :param diff_file: Diff image path.
+        :param threshold: Possible threshold for image comparison.
+        :param screenshot_params: Screenshot capturing parameters.
+        :return: :obj:`None`
+        """
+        delay = self.capture.reference_validation_delay
+        validation_checks = int(self.capture.reference_validation_time / delay)
+        checks = validation_checks
+        total_checks = int(self.capture.reference_validation_timeout / delay)
+
+        while checks > 0 and total_checks > 0:
+            checks -= 1
+            total_checks -= 1
+            time.sleep(delay)
+            self._save_screenshot(output_file, **screenshot_params)
+
+            try:
+                self._assert_same_images(output_file, reference_file, diff_file, threshold)
+            except AssertionError:
+                self.driver_wrapper.log('The generated reference is not stable, use the new screenshot')
+                shutil.move(output_file, reference_file)
+                checks = validation_checks
+                continue
+
+            for file_path in (output_file, diff_file):
+                Path(file_path).unlink(missing_ok=True)
+
+        if checks and not total_checks:
+            self.driver_wrapper.log(
+                f'The generated reference is not stable after {self.capture.reference_validation_timeout} seconds: '
+                f'"{self.screenshot_name}"',
+                level='warning',
+            )
 
     @staticmethod
     def calculate_threshold(file: str, dynamic_threshold_factor: int | None = None) -> tuple:

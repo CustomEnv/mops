@@ -62,6 +62,9 @@ VisualComparison.pixelmatch.include_antialiasing = False  # anti-aliasing pixels
 VisualComparison.capture.disable_animations = True  # freeze CSS animations/transitions and the caret
 VisualComparison.capture.retries = 3  # re-take the screenshot when the frame was still settling
 VisualComparison.capture.retry_delay = 0.25  # delay before each extra screenshot
+VisualComparison.capture.reference_validation_time = 5  # validate a just generated reference, seconds
+VisualComparison.capture.reference_validation_delay = 0.5  # delay between the validation screenshots
+VisualComparison.capture.reference_validation_timeout = 300  # total validation time, seconds
 ```
 
 What the engine does:
@@ -80,6 +83,13 @@ Capture stability, the other half of flakiness, is controlled by `capture.disabl
 animations / transitions and the text caret while the screenshot is taken) and `capture.retries`
 (takes the screenshot again — up to `capture.retries` extra times with `capture.retry_delay`
 seconds in between — when the comparison failed).
+
+A newly generated reference (`--gr` / `--hgr` / `--sgr`) is validated for `capture.reference_validation_time`
+seconds: the screenshot is captured again every `capture.reference_validation_delay` seconds and, if it differs
+from the reference, the new screenshot replaces the reference and the validation starts over. So a frame that
+was still settling does not become the reference. When the validation is not finished in
+`capture.reference_validation_timeout` seconds (300 by default), a warning is logged and the last screenshot
+is kept as the reference.
 
 <br>
 

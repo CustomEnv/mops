@@ -48,6 +48,7 @@ class TestScreenshotRetries:
     def test_no_retries_with_soft_reference_generation(self, comparison, reference_file, monkeypatch):
         monkeypatch.setattr(VisualComparison.capture, 'retries', 2)
         monkeypatch.setattr(VisualComparison.capture, 'retry_delay', 0.5)
+        monkeypatch.setattr(VisualComparison.capture, 'reference_validation_time', 0)
         monkeypatch.setattr(VisualComparison, 'soft_visual_reference_generation', True)
         sleeps = []
         monkeypatch.setattr('mops.visual_comparison.time.sleep', sleeps.append)
