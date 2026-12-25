@@ -254,7 +254,7 @@ class VisualComparison:
 
         The screenshot is captured again for the :obj:`capture.reference_validation_time` seconds with the
         :obj:`capture.reference_validation_delay` delay: when it differs from the reference, the new screenshot
-        replaces the reference and the validation starts over. When the validation is not finished in
+        replaces the reference and the validation window starts over. When the validation is not finished in
         :obj:`capture.reference_validation_timeout` seconds, the last screenshot is kept as the reference.
 
         :param reference_file: The newly generated reference image path.
@@ -265,13 +265,13 @@ class VisualComparison:
         :return: :obj:`None`
         """
         delay = self.capture.reference_validation_delay
-        validation_checks = int(self.capture.reference_validation_time / delay)
-        checks = validation_checks
-        total_checks = int(self.capture.reference_validation_timeout / delay)
+        validation_time = self.capture.reference_validation_time
+        timeout = self.capture.reference_validation_timeout
+        start_time = validation_start_time = time.time()
 
-        while checks > 0 and total_checks > 0:
-            checks -= 1
-            total_checks -= 1
+        self.driver_wrapper.log(f'Validate the generated reference for the next {validation_time} seconds')
+
+        while time.time() - start_time < timeout and time.time() - validation_start_time < validation_time:
             time.sleep(delay)
             self._save_screenshot(output_file, **screenshot_params)
 
@@ -280,18 +280,14 @@ class VisualComparison:
             except AssertionError:
                 self.driver_wrapper.log('The generated reference is not stable, use the new screenshot')
                 shutil.move(output_file, reference_file)
-                checks = validation_checks
+                validation_start_time = time.time()
                 continue
 
             for file_path in (output_file, diff_file):
                 Path(file_path).unlink(missing_ok=True)
 
-        if checks and not total_checks:
-            self.driver_wrapper.log(
-                f'The generated reference is not stable after {self.capture.reference_validation_timeout} seconds: '
-                f'"{self.screenshot_name}"',
-                level='warning',
-            )
+        if time.time() - start_time >= timeout:
+            self.driver_wrapper.log(f'The generated reference is not stable after {timeout} seconds', level='warning')
 
     @staticmethod
     def calculate_threshold(file: str, dynamic_threshold_factor: int | None = None) -> tuple:
@@ -322,6 +318,7 @@ class VisualComparison:
     ) -> None:
         self._fill_background(fill_background)
         self._appends_dummy_elements(remove)
+        self.driver_wrapper.hide_active_caret()
 
         if fill_background or remove:
             time.sleep(0.1)
