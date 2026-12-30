@@ -172,7 +172,23 @@ class VisualComparison:
             return self
 
         self.driver_wrapper.log('Screenshot comparison started')
+        try:
+            return self._assert_screenshot(
+                filename, test_name, name_suffix, threshold, remove, fill_background, cut_box
+            )
+        finally:
+            self.driver_wrapper.log('Screenshot comparison finished')
 
+    def _assert_screenshot(
+        self,
+        filename: str,
+        test_name: str,
+        name_suffix: str,
+        threshold: float,
+        remove: list[Any],
+        fill_background: str | bool,
+        cut_box: Box | None,
+    ) -> VisualComparison:
         screenshot_params = {
             'remove': remove or [],
             'fill_background': fill_background,

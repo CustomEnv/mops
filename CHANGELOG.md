@@ -4,7 +4,7 @@
 
 ### 3.6.3
 
-*Release date: 2026-12-24*
+*Release date: 2026-12-30*
 
 #### Added
 - VisualComparison: Validation of a just generated reference
