@@ -64,7 +64,7 @@ VisualComparison.capture.retries = 3  # re-take the screenshot when the frame wa
 VisualComparison.capture.retry_delay = 0.25  # delay before each extra screenshot
 VisualComparison.capture.reference_validation_time = 5  # validate a just generated reference, seconds
 VisualComparison.capture.reference_validation_delay = 0.5  # delay between the validation screenshots
-VisualComparison.capture.reference_validation_timeout = 300  # total validation time, seconds
+VisualComparison.capture.reference_validation_timeout = 15  # total validation time, seconds
 ```
 
 What the engine does:
@@ -88,7 +88,7 @@ A newly generated reference (`--gr` / `--hgr` / `--sgr`) is validated for `captu
 seconds: the screenshot is captured again every `capture.reference_validation_delay` seconds and, if it differs
 from the reference, the new screenshot replaces the reference and the validation starts over. So a frame that
 was still settling does not become the reference. When the validation is not finished in
-`capture.reference_validation_timeout` seconds (300 by default), a warning is logged and the last screenshot
+`capture.reference_validation_timeout` seconds (15 by default), a warning is logged and the last screenshot
 is kept as the reference.
 
 <br>
