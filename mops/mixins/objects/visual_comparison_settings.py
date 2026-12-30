@@ -49,8 +49,16 @@ class CaptureSettings:
     :param retries: How many extra screenshots to take when the comparison failed
       (the frame may still be settling).
     :param retry_delay: Delay in seconds before each extra screenshot attempt.
+    :param reference_validation_time: Seconds to recapture the screenshot after a new reference is generated,
+      so a frame that is still settling does not become the reference.
+    :param reference_validation_delay: Delay in seconds between the reference validation screenshots.
+    :param reference_validation_timeout: Seconds to validate the generated reference in total,
+      the last screenshot is kept as the reference when the validation is not finished in time.
     """
 
     disable_animations: bool = False
     retries: int = 0
     retry_delay: float = 0.25
+    reference_validation_time: float = 5
+    reference_validation_delay: float = 0.5
+    reference_validation_timeout: float = 15

@@ -24,7 +24,7 @@ from mops.exceptions import (
     NoSuchParentException,
     NotInitializedException,
 )
-from mops.js_scripts import get_element_position_on_screen_js, get_element_size_js, hide_caret_js_script
+from mops.js_scripts import get_element_position_on_screen_js, get_element_size_js
 from mops.mixins.internal_mixin import get_element_info
 from mops.mixins.objects.location import Location
 from mops.mixins.objects.size import Size
@@ -259,8 +259,6 @@ class CoreElement(HealingMixin, ElementABC, ABC):
 
         :return: :class:`bytes` - screenshot binary
         """
-        self.execute_script(hide_caret_js_script)
-
         return self.element.screenshot_as_png
 
     @property
