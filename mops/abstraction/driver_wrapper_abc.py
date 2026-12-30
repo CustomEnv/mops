@@ -360,6 +360,10 @@ class DriverWrapperABC(ABC):
         """
         raise NotImplementedError
 
+    def hide_active_caret(self) -> None:
+        """Hide the caret of the focused element, so it does not blink into the screenshot."""
+        raise NotImplementedError
+
     def evaluate(self, expression: str, arg: Any = None) -> Any:
         """
         Playwright only: Synchronously executes JavaScript in the current window or frame.
